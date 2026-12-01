@@ -193,3 +193,16 @@ test('Google sign-in for an unconfirmed email explains what to do', async ({ pag
   await page.getByRole('link', { name: 'أرسل رابط التأكيد' }).click();
   await expect(page).toHaveURL(/\/auth\/check-email$/);
 });
+
+test('signing out from مكتبتي ends the session', async ({ page, createVerifiedAccount }) => {
+  const a = await createVerifiedAccount();
+  await page.goto('/auth/sign-in');
+  await page.getByLabel('الإيميل').fill(a.email);
+  await page.getByLabel('كلمة المرور', { exact: true }).fill(a.password);
+  await page.getByRole('button', { name: 'سجّل دخولك' }).click();
+  await expect(page).toHaveURL(/\/my$/);
+  await page.getByRole('button', { name: 'سجّل خروجك' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/my');
+  await expect(page).toHaveURL(/\/auth\/sign-in\?next=%2Fmy$/);
+});

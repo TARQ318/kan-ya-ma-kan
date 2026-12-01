@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 import { requireUser } from '@/lib/auth/session';
 
 export const metadata = { title: 'مكتبتي · كان يا ما كان' };
@@ -15,6 +16,9 @@ export default function MyLibraryPage() {
         <Greeting />
       </Suspense>
       <p className="mt-3 text-xl text-earth-soft">مكتبتك تجهز قريبًا.</p>
+      <div className="mt-8">
+        <SignOutButton />
+      </div>
     </main>
   );
 }

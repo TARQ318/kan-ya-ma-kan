@@ -32,3 +32,8 @@ test('anonymous visitors to /admin are sent to sign-in and back', async ({ page 
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/auth\/sign-in\?next=%2Fadmin$/);
 });
+
+test('the trial inbox does not exist in a production build', async ({ request }) => {
+  const res = await request.get('/dev/mailbox');
+  expect(res.status()).toBe(404);
+});
