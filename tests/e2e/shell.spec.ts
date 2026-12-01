@@ -8,3 +8,13 @@ test('shell is Arabic RTL with Amiri', async ({ page }) => {
   const font = await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font).toMatch(/Amiri/i);
 });
+
+test('Tailwind theme is applied (sand background, earth text)', async ({ page }) => {
+  await page.goto('/');
+  const colors = await page.locator('body').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { bg: cs.backgroundColor, fg: cs.color };
+  });
+  expect(colors.bg).toBe('rgb(233, 216, 182)');
+  expect(colors.fg).toBe('rgb(59, 42, 28)');
+});
