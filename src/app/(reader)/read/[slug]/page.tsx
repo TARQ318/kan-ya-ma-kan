@@ -1,10 +1,11 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { ResumeReading } from '@/components/reader/ResumeReading';
 import { cachedReadableBook } from '@/lib/reading/cached';
 
 export const metadata = { robots: { index: false } };
 
-/** /read/<slug> opens the book. (Resuming at the saved page comes with reading progress.) */
+/** /read/<slug> opens the book where this reader left it. */
 export default function OpenBook({ params }: PageProps<'/read/[slug]'>) {
   return (
     <Suspense fallback={null}>
@@ -13,8 +14,9 @@ export default function OpenBook({ params }: PageProps<'/read/[slug]'>) {
   );
 }
 
-async function Open({ params }: Pick<PageProps<'/read/[slug]'>, 'params'>): Promise<null> {
+async function Open({ params }: Pick<PageProps<'/read/[slug]'>, 'params'>) {
   const { slug } = await params;
-  if (!(await cachedReadableBook(slug))) notFound();
-  return redirect(`/read/${slug}/1`);
+  const book = await cachedReadableBook(slug);
+  if (!book) notFound();
+  return <ResumeReading slug={slug} pageCount={book.pageCount} />;
 }

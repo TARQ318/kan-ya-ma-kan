@@ -6,6 +6,7 @@ import { BookGrid } from '@/components/books/BookGrid';
 import { SourceBlock } from '@/components/books/SourceBlock';
 import { PageTurner } from '@/components/reader/PageTurner';
 import { ReaderControls } from '@/components/reader/ReaderControls';
+import { ReaderIsland } from '@/components/reader/ReaderIsland';
 import { cachedBook, cachedRelatedBooks } from '@/lib/library/cached';
 import { cachedReadableSlugs, cachedReaderPage } from '@/lib/reading/cached';
 import type { ReaderPage } from '@/lib/reading/queries';
@@ -120,6 +121,7 @@ async function Reader({ params }: { params: Params }) {
 
         {isLast && <EndOfBook data={data} />}
       </main>
+      <ReaderIsland slug={slug} page={page} pageCount={book.pageCount} />
     </>
   );
 }
