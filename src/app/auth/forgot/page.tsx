@@ -9,7 +9,7 @@ export default function ForgotPage() {
     <AuthCard
       title="نسيت كلمة المرور"
       footer={
-        <Link href="/auth/sign-in" className="font-bold text-ochre underline underline-offset-4">
+        <Link href="/auth/sign-in" className="font-bold text-ochre-ink underline underline-offset-4">
           رجوع لتسجيل الدخول
         </Link>
       }

@@ -34,7 +34,7 @@ export default async function SectionsPage() {
                   <span className="text-earth-soft">يدخل فيه: </span>
                   {s.rule}
                 </span>
-                <span className="font-bold text-ochre">{bookCount(s.bookCount)}</span>
+                <span className="font-bold text-ochre-ink">{bookCount(s.bookCount)}</span>
               </span>
             </Link>
           </li>

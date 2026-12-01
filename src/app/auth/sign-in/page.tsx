@@ -12,7 +12,7 @@ export default function SignInPage() {
       footer={
         <>
           ما عندك حساب؟{' '}
-          <Link href="/auth/sign-up" className="font-bold text-ochre underline underline-offset-4">
+          <Link href="/auth/sign-up" className="font-bold text-ochre-ink underline underline-offset-4">
             أنشئ حسابك
           </Link>
         </>

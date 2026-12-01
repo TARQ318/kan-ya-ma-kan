@@ -161,6 +161,12 @@ export async function relatedBooks(
     .limit(limit);
 }
 
+/** Every published book's slug (for prerendering book pages). */
+export async function publishedBookSlugs(db: Db): Promise<string[]> {
+  const rows = await db.select({ slug: books.slug }).from(books).where(isPublished).orderBy(asc(books.slug));
+  return rows.map((r) => r.slug);
+}
+
 /** «وصل حديثًا» on the homepage: newest published first. */
 export async function featuredBooks(db: Db, limit = 8): Promise<BookCardData[]> {
   return selectCards(db).where(isPublished).orderBy(...newestFirst).limit(limit);

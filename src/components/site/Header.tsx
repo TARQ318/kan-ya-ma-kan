@@ -24,7 +24,7 @@ async function AccountLinks() {
       </Link>
       <Link
         href="/auth/sign-up"
-        className="rounded-full border-[1.5px] border-ochre px-4 py-1 text-xl font-bold text-ochre hover:bg-ochre hover:text-[#FFF6E6]"
+        className="rounded-full border-[1.5px] border-ochre px-4 py-1 text-xl font-bold text-ochre-ink hover:bg-ochre hover:text-[#FFF6E6]"
       >
         أنشئ حسابك
       </Link>

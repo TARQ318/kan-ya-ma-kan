@@ -91,7 +91,7 @@ async function NewArrivals() {
         <h2 id="new-arrivals" className="text-3xl font-bold sm:text-4xl">
           وصل حديثًا
         </h2>
-        <Link href="/sections" className="text-lg text-ochre hover:underline hover:underline-offset-4">
+        <Link href="/sections" className="text-lg text-ochre-ink hover:underline hover:underline-offset-4">
           تصفّح كل الأقسام
         </Link>
       </div>

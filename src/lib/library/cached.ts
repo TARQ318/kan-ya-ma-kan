@@ -7,6 +7,7 @@ import {
   getSection,
   getSectionBooks,
   listSections,
+  publishedBookSlugs,
   relatedBooks,
   type BookDetail,
   type Section,
@@ -56,6 +57,13 @@ export async function cachedRelatedBooks(book: Pick<BookDetail, 'id' | 'sectionI
   cacheLife('hours');
   cacheTag(LIBRARY_TAG, bookTag(book.slug), sectionTag(book.sectionSlug));
   return relatedBooks(db, book);
+}
+
+export async function cachedBookSlugs() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(LIBRARY_TAG);
+  return publishedBookSlugs(db);
 }
 
 export async function cachedFeaturedBooks() {

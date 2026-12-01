@@ -20,7 +20,7 @@ export function SignOutButton() {
       type="button"
       onClick={signOut}
       disabled={pending}
-      className="cursor-pointer rounded-lg border border-ochre px-4 py-2 text-lg font-bold text-ochre hover:bg-sand-light disabled:opacity-60"
+      className="cursor-pointer rounded-lg border border-ochre px-4 py-2 text-lg font-bold text-ochre-ink hover:bg-sand-light disabled:opacity-60"
     >
       سجّل خروجك
     </button>

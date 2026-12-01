@@ -10,6 +10,7 @@ import {
   getSection,
   getSectionBooks,
   listSections,
+  publishedBookSlugs,
   relatedBooks,
 } from '@/lib/library/queries';
 
@@ -176,6 +177,17 @@ describe('relatedBooks', () => {
     expect(related.some((b) => b.slug.startsWith('draft-'))).toBe(false);
 
     expect(await relatedBooks(t.db, book, 2)).toHaveLength(2);
+  });
+});
+
+describe('publishedBookSlugs', () => {
+  test('lists every published slug and no drafts or hidden books', async () => {
+    await addBooks('seerah', 1, 'draft');
+    await addBooks('seerah', 1, 'hidden');
+    const slugs = await publishedBookSlugs(t.db);
+    expect(slugs).toHaveLength(16);
+    expect(slugs).toContain('kalila-wa-dimna');
+    expect(slugs.some((slug) => slug.startsWith('draft-') || slug.startsWith('hidden-'))).toBe(false);
   });
 });
 

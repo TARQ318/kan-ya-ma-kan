@@ -20,12 +20,23 @@ export async function generateMetadata({ params }: PageProps<'/sections/[slug]'>
   return { title: `${section.name} · كان يا ما كان`, description: section.description };
 }
 
-export default async function SectionPage({ params, searchParams }: PageProps<'/sections/[slug]'>) {
+// Everything that reads the URL sits in <Suspense>, so navigating here is instant.
+export default function SectionPage({ params, searchParams }: PageProps<'/sections/[slug]'>) {
+  return (
+    <main className="flex-1">
+      <Suspense fallback={<GridSkeleton className="mx-auto mt-40 w-full max-w-6xl px-4 sm:px-6" />}>
+        <SectionContent params={params} searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function SectionContent({ params, searchParams }: PageProps<'/sections/[slug]'>) {
   const section = await cachedSection((await params).slug);
   if (!section) notFound();
 
   return (
-    <main className="flex-1">
+    <>
       <header className="border-b border-[#D9C29A]">
         <div aria-hidden="true" className="h-2" style={{ background: section.coverColor }} />
         <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-8 sm:px-6">
@@ -36,7 +47,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<'/
             <span className="text-earth-soft">يدخل في هذا القسم:</span>
             <span>{section.rule}</span>
           </p>
-          <p className="mt-3 text-lg font-bold text-ochre">{bookCount(section.bookCount)}</p>
+          <p className="mt-3 text-lg font-bold text-ochre-ink">{bookCount(section.bookCount)}</p>
         </div>
       </header>
 
@@ -45,7 +56,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<'/
           <SectionBooks section={section} searchParams={searchParams} />
         </Suspense>
       </div>
-    </main>
+    </>
   );
 }
 
@@ -65,7 +76,7 @@ async function SectionBooks({
       <div className="rounded-2xl border border-dashed border-[#C9A877] p-10 text-center">
         <p className="text-2xl font-bold">ما فيه كتب في هذا القسم للحين</p>
         <p className="mt-2 text-lg text-earth-soft">نضيف كتبًا جديدة باستمرار. تصفّح الأقسام الثانية لين ذاك الوقت.</p>
-        <Link href="/sections" className="mt-4 inline-block text-lg font-bold text-ochre hover:underline">
+        <Link href="/sections" className="mt-4 inline-block text-lg font-bold text-ochre-ink hover:underline">
           كل الأقسام
         </Link>
       </div>
@@ -80,9 +91,12 @@ async function SectionBooks({
   );
 }
 
-function GridSkeleton() {
+function GridSkeleton({ className = '' }: { className?: string }) {
   return (
-    <ul aria-hidden="true" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8">
+    <ul
+      aria-hidden="true"
+      className={`grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8 ${className}`}
+    >
       {Array.from({ length: 4 }, (_, i) => (
         <li key={i} className="aspect-[2/3] animate-pulse rounded-md bg-sand-light" />
       ))}

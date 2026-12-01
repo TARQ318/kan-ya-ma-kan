@@ -5,6 +5,8 @@
   --color-sand-light: #F4E9D2;
   --color-clay: #C4955F;
   --color-ochre: #96552E;
+  /* Ochre for text on sand: #96552E is 4.1:1 there, below AA for body text; this is 5.4:1. */
+  --color-ochre-ink: #7E4524;
   --color-earth: #3B2A1C;
   --color-earth-soft: #5C4128;
 }
