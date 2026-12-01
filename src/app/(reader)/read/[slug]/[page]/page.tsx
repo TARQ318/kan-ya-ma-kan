@@ -124,13 +124,13 @@ async function Reader({ params }: { params: Params }) {
       </main>
       {/* Its own boundary: the session stays out of the cached page text. */}
       <Suspense fallback={null}>
-        <ReaderSession slug={slug} page={page} pageCount={book.pageCount} />
+        <ReaderSession slug={slug} page={page} pageCount={book.pageCount} chapter={chapter.position} />
       </Suspense>
     </>
   );
 }
 
-async function ReaderSession(props: { slug: string; page: number; pageCount: number }) {
+async function ReaderSession(props: { slug: string; page: number; pageCount: number; chapter: number }) {
   const session = await getSession();
   return <ReaderIsland {...props} signedIn={session !== null} />;
 }

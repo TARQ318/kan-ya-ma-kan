@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { addLocalRead, loadLocal, setLocalPosition } from '@/lib/reading/local-store';
 import { createPageTimer } from '@/lib/reading/timer';
+import { countPage, flushOnLeave, trackPage } from './account-sync';
 import { SignUpNudge } from './SignUpNudge';
 
 const NUDGE_AFTER_PAGES = 10;
@@ -30,22 +31,40 @@ function guestShouldBeInvited(): boolean {
 /**
  * Keeps the reader's place and counts read pages, with no save button: the page is saved the
  * moment it opens, and it counts once it has been visible for 15 seconds (hidden-tab time
- * doesn't count). Guests are invited to sign up after 10 read pages.
+ * doesn't count). A guest's reading stays in this browser and they are invited to sign up
+ * after 10 read pages; an account's reading goes to the server in batches.
  */
-export function ReaderIsland({ slug, page, pageCount, signedIn }: { slug: string; page: number; pageCount: number; signedIn: boolean }) {
+export function ReaderIsland({
+  slug,
+  page,
+  pageCount,
+  chapter,
+  signedIn,
+}: {
+  slug: string;
+  page: number;
+  pageCount: number;
+  chapter: number;
+  signedIn: boolean;
+}) {
   const invite = useSyncExternalStore(subscribe, guestShouldBeInvited, () => false) && !signedIn;
 
   useEffect(() => {
-    setLocalPosition(slug, page, pageCount, new Date());
+    if (signedIn) trackPage(slug, page, chapter);
+    else setLocalPosition(slug, page, pageCount, new Date());
 
     const timer = createPageTimer({
       onCounted: () => {
+        if (signedIn) return countPage();
         addLocalRead(new Date());
         window.dispatchEvent(new Event(CHANGE_EVENT));
       },
     });
-    const sync = () => (document.visibilityState === 'visible' ? timer.show(page) : timer.hide());
-    const leave = () => timer.hide();
+    const leave = () => {
+      timer.hide();
+      if (signedIn) flushOnLeave();
+    };
+    const sync = () => (document.visibilityState === 'visible' ? timer.show(page) : leave());
 
     sync();
     document.addEventListener('visibilitychange', sync);
@@ -55,7 +74,7 @@ export function ReaderIsland({ slug, page, pageCount, signedIn }: { slug: string
       window.removeEventListener('pagehide', leave);
       timer.dispose();
     };
-  }, [slug, page, pageCount]);
+  }, [slug, page, pageCount, chapter, signedIn]);
 
   const closeInvite = useCallback(() => {
     closedThisVisit = true;
