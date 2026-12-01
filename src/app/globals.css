@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sand: #E9D8B6;
+  --color-sand-light: #F4E9D2;
+  --color-clay: #C4955F;
+  --color-ochre: #96552E;
+  --color-earth: #3B2A1C;
+  --color-earth-soft: #5C4128;
+}
+
+@theme inline {
+  --font-sans: var(--font-amiri), serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ochre);
+  outline-offset: 3px;
+}
