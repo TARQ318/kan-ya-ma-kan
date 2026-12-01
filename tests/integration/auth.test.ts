@@ -126,6 +126,22 @@ describe('sign-up and verification', () => {
   });
 });
 
+describe('server-side input rules', () => {
+  test('sign-up straight to the API is held to the same name rules as the form', async () => {
+    for (const name of ['x'.repeat(61), 'زوروا https://evil.example']) {
+      const res = await call('/sign-up/email', { name, email: 'ali@example.com', password: 'kalimat-sirr-1' });
+      expect(res.status).toBe(400);
+      expect(await codeOf(res)).toBe('INVALID_NAME');
+    }
+    expect(await t.db.select().from(s.user)).toHaveLength(0);
+    expect(mail.sent).toHaveLength(0);
+  });
+
+  test('OAuth errors are sent to the Arabic sign-in page, not the built-in English one', () => {
+    expect(auth.options.onAPIError?.errorURL).toBe('/auth/sign-in');
+  });
+});
+
 describe('sessions, limits and password reset', () => {
   test('the 6th sign-in within a minute from one IP is refused with 429', async () => {
     await signUpAndVerify();

@@ -12,6 +12,11 @@ describe('safeNext', () => {
     ['//evil.example', '/my'],
     ['/\\evil.example', '/my'],
     ['javascript:alert(1)', '/my'],
+    // Browsers strip tab/CR/LF from URLs, so these would become //evil.com (review finding #1).
+    ['/\t/evil.com', '/my'],
+    ['/\n/evil.com', '/my'],
+    ['/\r//evil.com', '/my'],
+    ['/my?tab=1#top', '/my?tab=1#top'],
   ])('%s → %s', (input, expected) => {
     expect(safeNext(input)).toBe(expected);
   });
@@ -28,6 +33,13 @@ describe('form validation (Arabic messages)', () => {
     expect(signUpSchema.safeParse({ name: 'علي', email: 'ali@example.com', password: '12345678' }).success).toBe(true);
   });
 
+  test('names cannot carry links or markup', () => {
+    for (const name of ['زوروا https://evil.example', 'www.evil.example', '<b>علي</b>']) {
+      const res = signUpSchema.safeParse({ name, email: 'ali@example.com', password: '12345678' });
+      expect(res.error?.issues[0].message).toBe('الاسم فيه رموز غير مسموحة');
+    }
+  });
+
   test('sign-in trims the email and requires a password', () => {
     const ok = signInSchema.parse({ email: '  Ali@Example.com ', password: 'x' });
     expect(ok.email).toBe('ali@example.com');
@@ -42,7 +54,7 @@ describe('form validation (Arabic messages)', () => {
 
 describe('errorMessageFor', () => {
   test('maps HTTP 429 to the rate-limit copy even without a code', () => {
-    expect(errorMessageFor({ status: 429 })).toBe('محاولات كثيرة، جرّب بعد دقيقة');
+    expect(errorMessageFor({ status: 429 })).toBe('محاولات كثيرة، انتظر شوي وجرّب مرة ثانية');
   });
   test('uses the code when present', () => {
     expect(errorMessageFor({ status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe('الإيميل أو كلمة المرور غير صحيحة');

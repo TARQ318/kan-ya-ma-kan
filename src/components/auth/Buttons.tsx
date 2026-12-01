@@ -1,6 +1,6 @@
 'use client';
 
-import type { ButtonHTMLAttributes } from 'react';
+import { useState, type ButtonHTMLAttributes } from 'react';
 import { authClient } from '@/lib/auth/client';
 
 export function PrimaryButton({ pending, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { pending?: boolean }) {
@@ -29,15 +29,38 @@ function GoogleMark() {
 }
 
 export function GoogleButton({ next }: { next: string }) {
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function start() {
+    setPending(true);
+    setFailed(false);
+    // On success the browser leaves for Google; errors come back to /auth/sign-in?error=…
+    const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: next, errorCallbackURL: '/auth/sign-in' });
+    if (error) {
+      setPending(false);
+      setFailed(true);
+    }
+  }
+
   return (
-    <button
-      type="button"
-      onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: next })}
-      className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#C9A877] bg-white/70 px-4 py-2.5 text-lg font-bold text-earth transition-colors hover:bg-white"
-    >
-      <GoogleMark />
-      المتابعة بحساب Google
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={start}
+        disabled={pending}
+        aria-busy={pending || undefined}
+        className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#C9A877] bg-white/70 px-4 py-2.5 text-lg font-bold text-earth transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
+      >
+        <GoogleMark />
+        المتابعة بحساب Google
+      </button>
+      {failed ? (
+        <p role="alert" className="mt-2 text-base text-[#8E2B1E]">
+          تعذّر الدخول بحساب Google، جرّب مرة ثانية
+        </p>
+      ) : null}
+    </>
   );
 }
 

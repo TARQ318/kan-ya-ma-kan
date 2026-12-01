@@ -1,12 +1,13 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/lib/db/client';
 import * as schema from '@/lib/db/schema';
 import type { EmailSender } from '@/lib/email/sender';
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from '@/lib/email/templates';
+import { nameSchema } from './input';
 
 export type AuthDeps = {
   db: Db;
@@ -83,13 +84,20 @@ export function createAuth(deps: AuthDeps) {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (!EMAIL_PATHS.has(ctx.path)) return;
-        const body = ctx.body as { email?: unknown } | undefined;
+        const body = ctx.body as { email?: unknown; name?: unknown } | undefined;
+        // The API is public: hold direct calls to the same name rules as the form (names appear in our emails).
+        if (ctx.path === '/sign-up/email' && !nameSchema.safeParse(body?.name).success) {
+          throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: 'Invalid name' });
+        }
         if (typeof body?.email !== 'string') return;
         const normalized = normalizeEmail(body.email);
 
         return { context: { body: { ...body, email: normalized } } };
       }),
     },
+
+    // OAuth errors (e.g. cancelled Google consent) land on our Arabic sign-in page, not the built-in English one.
+    onAPIError: { errorURL: '/auth/sign-in' },
 
     plugins: [nextCookies()],
   });

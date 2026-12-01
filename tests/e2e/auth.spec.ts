@@ -69,7 +69,7 @@ test('the 6th quick sign-in is told to wait', async ({ page, createVerifiedAccou
     await expect(button).toBeEnabled();
   }
   await button.click();
-  await expect(formAlert(page)).toHaveText('محاولات كثيرة، جرّب بعد دقيقة');
+  await expect(formAlert(page)).toHaveText('محاولات كثيرة، انتظر شوي وجرّب مرة ثانية');
 });
 
 test('forgot password → reset → sign in with the new password only', async ({ page, createVerifiedAccount }) => {
@@ -132,7 +132,7 @@ test('both auth pages offer Google and call the social sign-in endpoint', async 
     let called = false;
     await page.route('**/api/auth/sign-in/social', async (route) => {
       called = true;
-      expect(route.request().postDataJSON()).toMatchObject({ provider: 'google' });
+      expect(route.request().postDataJSON()).toMatchObject({ provider: 'google', errorCallbackURL: '/auth/sign-in' });
       await route.abort();
     });
     await page.getByRole('button', { name: 'المتابعة بحساب Google' }).click();
@@ -180,4 +180,16 @@ test('an admin can open the admin panel', async ({ page, createVerifiedAccount }
   await expect(page.getByRole('heading', { name: 'لوحة الأدمن' })).toBeVisible();
   const res = await page.goto('/admin');
   expect(res?.status()).toBe(200);
+});
+
+test('a cancelled Google sign-in comes back to an Arabic message', async ({ page }) => {
+  await page.goto('/auth/sign-in?error=access_denied');
+  await expect(formAlert(page)).toHaveText('ألغيت الدخول بحساب Google');
+});
+
+test('Google sign-in for an unconfirmed email explains what to do', async ({ page }) => {
+  await page.goto('/auth/sign-in?error=account%20not%20linked');
+  await expect(formAlert(page)).toHaveText('أكّد إيميلك أولًا، وبعدها تقدر تدخل بحساب Google');
+  await page.getByRole('link', { name: 'أرسل رابط التأكيد' }).click();
+  await expect(page).toHaveURL(/\/auth\/check-email$/);
 });

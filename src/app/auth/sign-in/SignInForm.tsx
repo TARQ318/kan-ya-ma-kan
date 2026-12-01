@@ -9,14 +9,15 @@ import { GoogleButton, OrDivider, PrimaryButton } from '@/components/auth/Button
 import { ErrorAlert, SuccessNotice } from '@/components/auth/Notices';
 import { authClient } from '@/lib/auth/client';
 import { safeNext, signInSchema } from '@/lib/auth/input';
-import { errorMessageFor } from '@/lib/auth/messages';
+import { errorMessageFor, googleErrorMessage, isGoogleUnverified } from '@/lib/auth/messages';
 
 export function SignInForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
+  const googleError = params.get('error');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(googleError ? googleErrorMessage(googleError) : null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
     params.get('reset') === '1' ? 'تم تغيير كلمة المرور، سجّل دخولك بالكلمة الجديدة' : null,
@@ -68,6 +69,11 @@ export function SignInForm() {
       <form onSubmit={onSubmit} noValidate>
         {notice ? <SuccessNotice message={notice} /> : null}
         {serverError ? <ErrorAlert message={serverError} /> : null}
+        {googleError && isGoogleUnverified(googleError) && serverError === googleErrorMessage(googleError) ? (
+          <Link href="/auth/check-email" className="mb-4 inline-block text-lg font-bold text-ochre underline underline-offset-4">
+            أرسل رابط التأكيد
+          </Link>
+        ) : null}
         {unverifiedEmail ? (
           <button
             type="button"
