@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { SignOutButton } from '@/components/auth/SignOutButton';
+import { LocalProgressSync } from '@/components/reading/LocalProgressSync';
 import { getSession } from '@/lib/auth/session';
 import { Crenellations } from './Crenellations';
 import { navLinkClass, SiteNav } from './SiteNav';
@@ -14,6 +15,7 @@ async function AccountLinks() {
           مكتبتي
         </Link>
         <SignOutButton />
+        <LocalProgressSync userId={session.user.id} />
       </>
     );
   }

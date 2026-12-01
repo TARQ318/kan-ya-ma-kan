@@ -24,7 +24,6 @@ export async function recordProgress(db: Db, userId: string, input: ProgressInpu
   const counted = clamp(input.counted, 0, MAX_COUNTED);
   const chapterPosition = book.toc.find((c) => page >= c.firstPage && page <= c.lastPage)?.position ?? 1;
   const percent = page / book.pageCount;
-  const mine = and(eq(shelfItems.userId, userId), eq(shelfItems.bookId, book.id));
 
   await db.transaction(async (tx) => {
     await tx
@@ -45,15 +44,21 @@ export async function recordProgress(db: Db, userId: string, input: ProgressInpu
         });
     }
 
-    const [finished] = await tx.select().from(shelfItems).where(and(mine, eq(shelfItems.shelf, 'finished')));
-    if (page === book.pageCount && !finished) {
-      await tx.insert(shelfItems).values({ userId, bookId: book.id, shelf: 'finished' }).onConflictDoNothing();
-    }
-    if (page === book.pageCount || finished) {
-      await tx.delete(shelfItems).where(and(mine, eq(shelfItems.shelf, 'reading')));
-    } else {
-      await tx.insert(shelfItems).values({ userId, bookId: book.id, shelf: 'reading' }).onConflictDoNothing();
-    }
+    await placeOnShelf(tx, userId, book.id, page === book.pageCount);
   });
   return 'ok';
+}
+
+/** «reading», or «finished» once the last page is reached. A finished book stays finished. */
+export async function placeOnShelf(db: Db, userId: string, bookId: number, atLastPage: boolean) {
+  const mine = and(eq(shelfItems.userId, userId), eq(shelfItems.bookId, bookId));
+  const [finished] = await db.select().from(shelfItems).where(and(mine, eq(shelfItems.shelf, 'finished')));
+  if (atLastPage && !finished) {
+    await db.insert(shelfItems).values({ userId, bookId, shelf: 'finished' }).onConflictDoNothing();
+  }
+  if (atLastPage || finished) {
+    await db.delete(shelfItems).where(and(mine, eq(shelfItems.shelf, 'reading')));
+  } else {
+    await db.insert(shelfItems).values({ userId, bookId, shelf: 'reading' }).onConflictDoNothing();
+  }
 }

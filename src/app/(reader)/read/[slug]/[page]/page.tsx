@@ -7,6 +7,7 @@ import { SourceBlock } from '@/components/books/SourceBlock';
 import { PageTurner } from '@/components/reader/PageTurner';
 import { ReaderControls } from '@/components/reader/ReaderControls';
 import { ReaderIsland } from '@/components/reader/ReaderIsland';
+import { LocalProgressSync } from '@/components/reading/LocalProgressSync';
 import { getSession } from '@/lib/auth/session';
 import { cachedBook, cachedRelatedBooks } from '@/lib/library/cached';
 import { cachedReadableSlugs, cachedReaderPage } from '@/lib/reading/cached';
@@ -132,7 +133,12 @@ async function Reader({ params }: { params: Params }) {
 
 async function ReaderSession(props: { slug: string; page: number; pageCount: number; chapter: number }) {
   const session = await getSession();
-  return <ReaderIsland {...props} signedIn={session !== null} />;
+  return (
+    <>
+      <ReaderIsland {...props} signedIn={session !== null} />
+      {session && <LocalProgressSync userId={session.user.id} />}
+    </>
+  );
 }
 
 async function EndOfBook({ data }: { data: ReaderPage }) {
