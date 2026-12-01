@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مقدمات بشخصيات متحركة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=El+Messiri:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#57534e;font-family:"IBM Plex Sans Arabic",sans-serif;color:#f5f5f4;padding:32px 20px 80px}
+  .intro{max-width:1100px;margin:0 auto 28px}
+  .intro h1{font-size:26px;font-weight:600;margin-bottom:6px}
+  .intro p{color:#d6d3d1;line-height:1.8;font-size:15px;max-width:780px}
+  .dir{max-width:1100px;margin:0 auto 48px}
+  .dir-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}
+  .dir-head h2{font-size:21px;font-weight:600}
+  .dir-head p{color:#d6d3d1;font-size:14px;line-height:1.7;max-width:680px;margin-top:4px}
+  .pick{font:inherit;font-size:15px;font-weight:600;padding:10px 22px;border-radius:999px;border:2px solid #f5f5f4;background:transparent;color:#f5f5f4;cursor:pointer;white-space:nowrap}
+  .pick.selected{background:#f5f5f4;color:#292524}
+  .pick:focus-visible,.replay:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+  .frame{border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative;height:540px}
+  .tools{display:flex;gap:16px;margin-top:10px;font-size:13px;color:#d6d3d1;flex-wrap:wrap;align-items:center}
+  .replay{font:inherit;font-size:14px;font-weight:600;background:#f5f5f4;color:#292524;border:0;border-radius:999px;padding:6px 16px;cursor:pointer}
+  .stage{position:absolute;inset:0}
+  .skip{position:absolute;top:14px;left:16px;z-index:5;font:inherit;font-size:13px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:4px 14px;cursor:pointer;animation:hide .3s var(--end) forwards}
+  @keyframes hide{to{opacity:0;visibility:hidden}}
+  @keyframes fadeOut{to{opacity:0;visibility:hidden}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  /* hero shared */
+  .site{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;animation:fadeIn .9s var(--end) forwards}
+  .site nav{display:flex;justify-content:space-between;align-items:center;padding:18px 44px;font-size:16px}
+  .site nav ul{display:flex;gap:26px;list-style:none}
+  .site .hero{padding:26px 44px 0;max-width:720px}
+  .site .hero > *{opacity:0;animation:rise .7s forwards}
+  .site .hero > :nth-child(1){animation-delay:calc(var(--end) + .2s)}
+  .site .hero > :nth-child(2){animation-delay:calc(var(--end) + .35s)}
+  .site .hero > :nth-child(3){animation-delay:calc(var(--end) + .5s)}
+  .site .hero > :nth-child(4){animation-delay:calc(var(--end) + .65s)}
+  .cats{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .cats span{font-size:14px;padding:6px 14px;border-radius:999px}
+  .search{display:flex;max-width:460px;border-radius:6px;overflow:hidden}
+  .search span{flex:1;padding:11px 15px}
+  .search b{padding:11px 22px;font-weight:600}
+
+  /* ============ D. خيال الظل ============ */
+  .D{--end:5.4s;background:#1F120B;color:#F3E4C8;font-family:"Tajawal",sans-serif}
+  .D .screen{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#F2C46D 0%,#D9893A 38%,#7A3A17 72%,#1F120B 100%);animation:fadeOut .8s calc(var(--end) - .6s) forwards}
+  .D .cloth{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 2px,transparent 2px 5px)}
+  .D .flicker{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(255,230,160,.35),transparent 55%);animation:flick 1.4s infinite alternate}
+  @keyframes flick{0%{opacity:.5}40%{opacity:1}70%{opacity:.7}100%{opacity:.95}}
+  .D .teller{position:absolute;bottom:0;right:50%;transform:translateX(50%);width:330px;height:380px;opacity:0;animation:fadeIn 1.2s .3s forwards}
+  .D .teller .arm{transform-origin:208px 178px;animation:gesture 1.6s 1.4s ease-in-out 2 alternate}
+  @keyframes gesture{to{transform:rotate(-38deg)}}
+  .D .words{position:absolute;top:58px;width:100%;text-align:center;font-family:"Aref Ruqaa",serif;font-size:44px;color:#2A140A}
+  .D .words span{opacity:0;animation:fadeIn .6s forwards}
+  .D .words span:nth-child(1){animation-delay:1.6s}
+  .D .words span:nth-child(2){animation-delay:2.3s}
+  .D .words span:nth-child(3){animation-delay:3s}
+  .D .site{background:radial-gradient(ellipse at 85% 30%,rgba(217,137,58,.28),transparent 55%),#1F120B}
+  .D .brand{font-family:"Aref Ruqaa",serif;font-size:28px;color:#F2C46D}
+  .D h3{font-family:"Aref Ruqaa",serif;font-size:58px;line-height:1.3;color:#F3E4C8}
+  .D .hero p{font-size:19px;line-height:1.9;color:#D9C4A0;margin:10px 0 22px}
+  .D .search{background:#3A2416}.D .search span{color:#A8916F}.D .search b{background:#D9893A;color:#1F120B}
+  .D .cats span{border:1px solid #6B4A2E;color:#E6D3B0}
+  .D .mini{position:absolute;bottom:0;left:40px;width:200px;opacity:0;animation:fadeIn 1s calc(var(--end) + .8s) forwards}
+
+  /* ============ E. قافلة ============ */
+  .E{--end:6s;background:#2A1A22;color:#F6E7D0;font-family:"IBM Plex Sans Arabic",sans-serif}
+  .E .sky{position:absolute;inset:0;background:linear-gradient(180deg,#2A1A22 0%,#6B2F3A 38%,#D4683A 64%,#F0B66A 78%);}
+  .E .sun{position:absolute;width:120px;height:120px;border-radius:50%;background:#FBD58A;left:22%;top:52%;box-shadow:0 0 80px 20px rgba(251,213,138,.5);animation:sunset 6s ease-in forwards}
+  @keyframes sunset{to{top:66%;opacity:.85}}
+  .E .stars{position:absolute;inset:0 0 45% 0;opacity:0;animation:fadeIn 2s 3s forwards;background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 52% 26%,#fff,transparent),radial-gradient(1px 1px at 68% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 84% 22%,#fff,transparent),radial-gradient(1px 1px at 92% 34%,#fff,transparent),radial-gradient(1px 1px at 40% 34%,#fff,transparent)}
+  .E .dunes{position:absolute;bottom:0;width:100%;height:220px}
+  .E .caravan{position:absolute;bottom:92px;right:-420px;width:420px;animation:walk 6s linear forwards}
+  @keyframes walk{to{right:calc(100% - 20px)}}
+  .E .caravan .leg{transform-box:fill-box;transform-origin:top center;animation:step .5s ease-in-out infinite alternate}
+  .E .caravan .leg.b{animation-delay:.25s}
+  @keyframes step{from{transform:rotate(14deg)}to{transform:rotate(-14deg)}}
+  .E .caravan .bob{animation:bob .5s ease-in-out infinite alternate}
+  @keyframes bob{to{transform:translateY(2px)}}
+  .E .tag{position:absolute;top:36%;width:100%;text-align:center;font-family:"El Messiri",sans-serif;font-size:40px;opacity:0;animation:fadeIn .8s 1.6s forwards,fadeOut .6s 4.6s forwards}
+  .E .intro-layer{position:absolute;inset:0;animation:fadeOut .9s calc(var(--end) - .5s) forwards}
+  .E .site{background:linear-gradient(180deg,#2A1A22 0%,#3C2230 100%)}
+  .E .brand{font-family:"El Messiri",sans-serif;font-size:26px;font-weight:700;color:#F0B66A}
+  .E h3{font-family:"El Messiri",sans-serif;font-size:56px;line-height:1.3;font-weight:700}
+  .E .hero p{font-size:18px;line-height:1.9;color:#E3C6A8;margin:10px 0 22px}
+  .E .search{background:#4A2C3A}.E .search span{color:#BFA08C}.E .search b{background:#D4683A;color:#fff}
+  .E .cats span{background:#4A2C3A;color:#F6E7D0}
+  .E .horizon{position:absolute;bottom:0;width:100%;height:120px;opacity:0;animation:fadeIn 1s calc(var(--end) + .6s) forwards}
+
+  /* ============ F. القلم ============ */
+  .F{--end:5.6s;background:#E4D4B4;color:#2B1D12;font-family:"Amiri",serif}
+  .F .intro-layer{position:absolute;inset:0;display:grid;place-items:center;animation:fadeOut .8s calc(var(--end) - .6s) forwards;background:#2B1D12}
+  .F .book{position:relative;width:420px;height:280px;perspective:1200px}
+  .F .page{position:absolute;inset:0 50% 0 0;background:#EADBB9;border-radius:4px 0 0 4px;box-shadow:inset -18px 0 24px -12px rgba(0,0,0,.35)}
+  .F .page.r{inset:0 0 0 50%;border-radius:0 4px 4px 0;box-shadow:inset 18px 0 24px -12px rgba(0,0,0,.35)}
+  .F .cover{position:absolute;inset:0 0 0 50%;background:#6E2A1F;border-radius:0 6px 6px 0;transform-origin:left center;animation:openCover 1.3s .4s cubic-bezier(.6,0,.3,1) forwards;display:grid;place-items:center;backface-visibility:hidden;box-shadow:inset 0 0 0 8px #6E2A1F,inset 0 0 0 9px #C9A35A}
+  .F .cover svg{width:70px}
+  @keyframes openCover{to{transform:rotateY(-180deg)}}
+  .F .write{position:absolute;inset:0;width:100%;height:100%}
+  .F .write text{font-family:"Aref Ruqaa",serif;font-size:64px;fill:transparent;stroke:#2B1D12;stroke-width:1.2;stroke-dasharray:900;stroke-dashoffset:900;animation:ink 2.4s 1.8s ease-in-out forwards,fillInk .6s 4s forwards}
+  @keyframes ink{to{stroke-dashoffset:0}}
+  @keyframes fillInk{to{fill:#2B1D12}}
+  .F .qalam{position:absolute;width:90px;top:40%;left:76%;opacity:0;transform-origin:bottom left;animation:fadeIn .3s 1.7s forwards,pen 2.4s 1.8s ease-in-out forwards,fadeOut .3s 4.2s forwards}
+  @keyframes pen{0%{left:76%;top:38%}20%{left:66%;top:46%}40%{left:56%;top:36%}60%{left:44%;top:48%}80%{left:32%;top:38%}100%{left:22%;top:44%}}
+  .F .site{background:#E4D4B4;background-image:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.3),transparent 60%)}
+  .F .brand{font-family:"Aref Ruqaa",serif;font-size:28px;color:#1E3A66}
+  .F nav{border-bottom:1px solid rgba(43,29,18,.2)}
+  .F .site .hero{margin:0 auto;text-align:center;padding-top:40px}
+  .F h3{font-family:"Aref Ruqaa",serif;font-size:60px;line-height:1.3}
+  .F .hero p{font-size:20px;line-height:1.9;margin:8px 0 22px}
+  .F .search{margin:0 auto;border-bottom:2px solid #2B1D12;border-radius:0}.F .search span{color:rgba(43,29,18,.55);text-align:right}.F .search b{background:#1E3A66;color:#F3E8CF;font-weight:400}
+  .F .cats{justify-content:center}.F .cats span{color:#2B1D12;border:1px solid rgba(43,29,18,.35)}
+
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-delay:0s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
+  @media (max-width:760px){.site nav ul{display:none}.site .hero{padding-left:20px;padding-right:20px}.D h3,.E h3,.F h3{font-size:40px}.F .book{width:300px;height:200px}}
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>مقدمات فيها شخصيات متحركة، بطابع الحكايات والتاريخ</h1>
+  <p>كل تصميم يبدأ بمشهد قصير مدته 5 إلى 6 ثواني، وبعده تظهر الصفحة الرئيسية. في الموقع الحقيقي المشهد يطلع <b>في أول زيارة بس</b>، وفيه زر «تخطَّ». ولأن المحتوى ديني وتاريخي، الشخصيات كلها <b>ظلال بدون ملامح</b>، وما فيه أي تصوير لأنبياء أو صحابة. اضغط «شغّل المشهد» عشان تعيد أي مقدمة.</p>
+</div>
+
+<!-- ================= D ================= -->
+<section class="dir">
+  <div class="dir-head">
+    <div>
+      <h2>د. الحكواتي: مسرح خيال الظل</h2>
+      <p>تنطفي الأنوار، وتطلع شاشة قماش مضاءة بفانوس، وعليها ظل حكواتي جالس يرفع يده ويقول: «كان يا ما كان». بعدها تنفتح المكتبة. خيال الظل فن عربي قديم، فالمشهد نفسه جزء من التراث.</p>
+    </div>
+    <button class="pick" data-choice="hakawati" onclick="toggleSelect(this)">أختار هذا</button>
+  </div>
+  <div class="frame"><div class="stage D" id="sD">
+    <div class="site">
+      <nav><span class="brand">المكتبة الرقمية</span><ul><li>الأقسام</li><li>الحكايات</li><li>مكتبتي</li></ul></nav>
+      <div class="hero">
+        <h3>لكل كتابٍ حكاية</h3>
+        <p>سِيَر وقصص من التاريخ، وملاحم قديمة، وكتب في الثقافة الدينية. تقرأها هنا مباشرة أو تنزّلها مجانًا.</p>
+        <div class="search"><span>ابحث عن حكاية أو كتاب</span><b>ابحث</b></div>
+        <div class="cats"><span>السيرة والتاريخ الإسلامي</span><span>قصص من التاريخ</span><span>الملاحم القديمة</span><span>الحِكَم والأمثال</span><span>الرحلات</span></div>
+      </div>
+      <svg class="mini" viewBox="0 0 330 380" aria-hidden="true"><use href="#tellerShape" fill="#3A2416"/></svg>
+    </div>
+    <div class="screen">
+      <div class="cloth"></div><div class="flicker"></div>
+      <div class="words"><span>كان </span><span>يا ما </span><span>كان…</span></div>
+      <svg class="teller" viewBox="0 0 330 380" aria-hidden="true">
+        <defs>
+          <g id="tellerShape">
+            <!-- stool -->
+            <rect x="96" y="300" width="150" height="14" rx="4"/>
+            <rect x="112" y="312" width="12" height="68"/><rect x="218" y="312" width="12" height="68"/>
+            <!-- body / cloak -->
+            <path d="M120 304 Q118 220 140 182 Q160 160 184 160 Q212 162 222 190 Q238 240 236 304 Z"/>
+            <!-- knees and feet -->
+            <path d="M200 300 Q250 296 268 312 L270 380 L252 380 L250 320 Q220 318 200 316Z"/>
+            <!-- head, turban, beard -->
+            <circle cx="182" cy="134" r="24"/>
+            <path d="M154 126 Q156 96 184 94 Q214 96 212 126 Q200 112 184 114 Q166 112 154 126Z"/>
+            <ellipse cx="184" cy="98" rx="22" ry="9"/>
+            <path d="M168 146 Q182 186 200 146 Z"/>
+            <!-- resting arm with book -->
+            <path d="M150 200 Q138 250 170 262 L200 258 L198 246 L172 246 Q160 236 166 204Z"/>
+            <rect x="186" y="236" width="38" height="26" rx="2" transform="rotate(-8 205 249)"/>
+            <!-- cane -->
+            <rect x="104" y="170" width="6" height="210" rx="3" transform="rotate(-6 107 275)"/>
+          </g>
+        </defs>
+        <use href="#tellerShape" fill="#2A140A"/>
+        <!-- gesturing arm -->
+        <path class="arm" fill="#2A140A" d="M206 176 Q236 196 252 228 L262 222 Q246 186 214 166Z M250 222 Q262 214 268 224 Q266 236 256 236Z"/>
+      </svg>
+    </div>
+    <button class="skip" onclick="this.parentNode.classList.add('done')">تخطَّ</button>
+  </div></div>
+  <div class="tools"><button class="replay" onclick="replay('sD')">شغّل المشهد</button>ألوان: ضوء الفانوس، وقهوة داكنة، وكهرماني. الخطوط: الرقعة للعناوين، وتجوّل للنصوص</div>
+</section>
+
+<!-- ================= E ================= -->
+<section class="dir">
+  <div class="dir-head">
+    <div>
+      <h2>هـ. القافلة: رحلة عبر الصحراء</h2>
+      <p>عند الغروب تمشي قافلة جمال محمّلة بالكتب على الكثبان، ويظهر سطر: «كل كتاب رحلة». تبدأ النجوم تطلع، وبعدها تظهر المكتبة. القافلة تعبّر عن الرحلات وطرق التجارة اللي نقلت العلم بين البلدان.</p>
+    </div>
+    <button class="pick" data-choice="caravan" onclick="toggleSelect(this)">أختار هذا</button>
+  </div>
+  <div class="frame"><div class="stage E" id="sE">
+    <div class="site">
+      <nav><span class="brand">المكتبة الرقمية</span><ul><li>الأقسام</li><li>الحكايات</li><li>مكتبتي</li></ul></nav>
+      <div class="hero">
+        <h3>كل كتابٍ رحلة</h3>
+        <p>اقرأ سِيَر الأولين، وقصص التاريخ النافعة، والملاحم القديمة، وكتب الثقافة الدينية. مجانًا وبدون حساب.</p>
+        <div class="search"><span>ابحث عن كتاب أو مؤلف</span><b>ابحث</b></div>
+        <div class="cats"><span>السيرة والتاريخ الإسلامي</span><span>قصص من التاريخ</span><span>الملاحم القديمة</span><span>الحِكَم والأمثال</span><span>الرحلات</span></div>
+      </div>
+      <svg class="horizon" viewBox="0 0 1100 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 Q200 30 420 66 T820 52 T1100 60 L1100 120 L0 120Z" fill="#4A2C3A"/><path d="M0 96 Q260 70 520 94 T1100 88 L1100 120 L0 120Z" fill="#5A3546"/></svg>
+    </div>
+    <div class="intro-layer">
+      <div class="sky"></div><div class="stars"></div><div class="sun"></div>
+      <svg class="dunes" viewBox="0 0 1100 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 110 Q240 40 520 100 T1100 80 L1100 220 L0 220Z" fill="#8C4A2C"/>
+        <path d="M0 150 Q300 100 620 146 T1100 130 L1100 220 L0 220Z" fill="#5E2E22"/>
+      </svg>
+      <svg class="caravan" viewBox="0 0 420 110" aria-hidden="true">
+        <defs>
+          <g id="camel" fill="#2A1A22">
+            <g class="bob">
+              <path d="M10 52 Q14 30 34 28 Q44 6 58 22 Q66 14 76 26 Q84 36 84 50 Q60 62 10 56Z"/>
+              <path d="M10 50 Q2 40 -6 24 L-14 20 L-16 26 L-10 30 Q-4 48 4 58Z"/>
+              <rect x="40" y="10" width="22" height="14" rx="2" fill="#5E2E22"/>
+              <rect x="44" y="4" width="16" height="8" rx="1" fill="#7A3A2A"/>
+            </g>
+            <rect class="leg" x="18" y="54" width="5" height="40" rx="2"/>
+            <rect class="leg b" x="28" y="54" width="5" height="40" rx="2"/>
+            <rect class="leg b" x="66" y="52" width="5" height="42" rx="2"/>
+            <rect class="leg" x="76" y="52" width="5" height="42" rx="2"/>
+          </g>
+        </defs>
+        <g transform="translate(30 6)"><use href="#camel"/>
+          <!-- rider -->
+          <g class="bob" fill="#2A1A22"><circle cx="34" cy="2" r="7"/><path d="M24 30 Q26 8 34 8 Q42 8 44 30Z"/></g>
+        </g>
+        <g transform="translate(160 10) scale(.95)"><use href="#camel"/></g>
+        <g transform="translate(285 14) scale(.9)"><use href="#camel"/></g>
+        <path d="M120 36 Q140 44 172 40 M248 40 Q270 48 296 44" stroke="#2A1A22" stroke-width="1.5" fill="none"/>
+      </svg>
+      <div class="tag">كل كتابٍ رحلة…</div>
+    </div>
+  </div></div>
+  <div class="tools"><button class="replay" onclick="replay('sE')">شغّل المشهد</button>ألوان: غروب برتقالي، وبنفسجي ليلي، وكثبان. الخطوط: المسيري للعناوين، وبلكس العربي للنصوص</div>
+</section>
+
+<!-- ================= F ================= -->
+<section class="dir">
+  <div class="dir-head">
+    <div>
+      <h2>و. القلم: المخطوطة الحية</h2>
+      <p>كتاب مجلّد ينفتح، وقلم قصب يكتب عنوان المكتبة بخط الرقعة، والحبر يتعبّى في الحروف. هنا "الشخصية" هي القلم نفسه، وهذا الخيار الأهدأ والأنسب لو صار تركيز المكتبة أكثر على الكتب الدينية. وهو تطوير لتصميم «المخطوطة» اللي شفته قبل.</p>
+    </div>
+    <button class="pick" data-choice="qalam" onclick="toggleSelect(this)">أختار هذا</button>
+  </div>
+  <div class="frame"><div class="stage F" id="sF">
+    <div class="site">
+      <nav><span class="brand">المكتبة الرقمية</span><ul><li>الأقسام</li><li>الحكايات</li><li>مكتبتي</li></ul></nav>
+      <div class="hero">
+        <h3>اقرأ ما كتبه الأولون</h3>
+        <p>كتب في الثقافة الدينية، وقصص نافعة من التاريخ، وملاحم قديمة. تقرأها هنا أو تنزّلها مجانًا.</p>
+        <div class="search"><span>ابحث عن كتاب أو مؤلف</span><b>ابحث</b></div>
+        <div class="cats"><span>السيرة والتاريخ الإسلامي</span><span>قصص من التاريخ</span><span>الملاحم القديمة</span><span>الحِكَم والأمثال</span><span>الرحلات</span></div>
+      </div>
+    </div>
+    <div class="intro-layer">
+      <div class="book">
+        <div class="page"></div><div class="page r"></div>
+        <svg class="write" viewBox="0 0 420 280" aria-hidden="true"><text x="210" y="160" text-anchor="middle">المكتبة</text></svg>
+        <div class="cover"><svg viewBox="0 0 40 40"><path d="M20 2 L24 16 L38 20 L24 24 L20 38 L16 24 L2 20 L16 16Z" fill="#C9A35A"/></svg></div>
+      </div>
+      <svg class="qalam" viewBox="0 0 90 90" aria-hidden="true"><path d="M4 86 L10 70 L76 4 Q86 2 86 12 L20 78Z" fill="#B98A4E"/><path d="M4 86 L10 70 L20 78Z" fill="#2B1D12"/><path d="M70 10 L80 20" stroke="#7A5A30" stroke-width="2"/></svg>
+    </div>
+  </div></div>
+  <div class="tools"><button class="replay" onclick="replay('sF')">شغّل المشهد</button>ألوان: ورق عتيق، وحبر، وأحمر جلد، وذهب. الخطوط: الرقعة للعناوين، والأميري للنصوص</div>
+</section>
+
+<style>.stage.done .screen,.stage.done .intro-layer{display:none}.stage.done .site,.stage.done .site .hero>*{animation:none;opacity:1}.stage.done .skip{display:none}</style>
+<script>
+  function replay(id){const el=document.getElementById(id);const c=el.cloneNode(true);c.classList.remove('done');el.replaceWith(c);}
+  if(typeof window.toggleSelect!=="function"){
+    window.toggleSelect=function(b){document.querySelectorAll('.pick').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');};
+  }
+</script>
+</body>
+</html>
