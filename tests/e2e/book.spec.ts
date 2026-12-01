@@ -31,12 +31,18 @@ test('the source and licence block is there', async ({ page }) => {
   await expect(block).toContainText('قريبًا');
 });
 
-test('«اقرأ الآن» and «نزّل PDF» are there but disabled until the text arrives', async ({ page }) => {
+test('«اقرأ الآن» is there but disabled, and says why, until the text arrives', async ({ page }) => {
   await page.goto('/books/kalila-wa-dimna');
-  for (const name of [/اقرأ الآن/, /نزّل PDF/]) {
-    const button = page.getByRole('button', { name });
-    await expect(button).toHaveAttribute('aria-disabled', 'true');
-    await expect(button).toContainText('قريبًا');
+  const button = page.getByRole('button', { name: /اقرأ الآن/ });
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toContainText('قريبًا');
+  await expect(button).toHaveAccessibleDescription('نجهّز نص هذا الكتاب، وتقدر تقرأه هنا كاملًا قريبًا.');
+});
+
+test('there is no PDF download anywhere (owner decision, 2026-12-01)', async ({ page }) => {
+  for (const path of ['/', '/books/kalila-wa-dimna']) {
+    await page.goto(path);
+    await expect(page.getByText(/PDF|نزّل|تنزّل/)).toHaveCount(0);
   }
 });
 

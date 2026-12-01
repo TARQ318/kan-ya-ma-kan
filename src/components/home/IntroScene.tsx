@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { INTRO_ATTR, INTRO_SEEN_KEY } from './intro-gate';
+import { INTRO_ATTR, INTRO_REPLAY_PARAM, INTRO_SEEN_KEY } from './intro-gate';
 import './intro-scene.css';
 
 type Phase = 'off' | 'closed' | 'open' | 'dive' | 'tunnel' | 'home';
@@ -69,6 +69,12 @@ export function IntroScene() {
   useEffect(() => {
     if (document.documentElement.getAttribute(INTRO_ATTR) !== 'pending') return;
     markSeen();
+    // A replay (/?intro=1) shouldn't replay again on reload: drop the parameter.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(INTRO_REPLAY_PARAM)) {
+      url.searchParams.delete(INTRO_REPLAY_PARAM);
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
     // Reading the gate's DOM mark after mount is the point: rendering the scene during
     // hydration would mismatch the server HTML, which never contains it.
     // eslint-disable-next-line react-hooks/set-state-in-effect

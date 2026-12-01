@@ -184,4 +184,4 @@ tests/e2e/{reader,reading-progress,nudge,import,my-library}.spec.ts, tests/e2e/h
 
 ## Not in this phase
 
-«حكاية اليوم», `/stories`, reading paths (`/paths`) and their progress move to **phase 4** with the admin that creates their content (moved from phase 3 on 2026-12-01: without content they can't be built or tested honestly). PDFs, real book texts and licence checks are phase 5. The k6 load test is phase 6.
+«حكاية اليوم», `/stories`, reading paths (`/paths`) and their progress move to **phase 4** with the admin that creates their content (moved from phase 3 on 2026-12-01: without content they can't be built or tested honestly). Real book texts and licence checks are phase 5 (PDF downloads were dropped by the owner on 2026-12-01). The k6 load test is phase 6.

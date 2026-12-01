@@ -12,7 +12,7 @@ const amiri = Amiri({
 
 export const metadata: Metadata = {
   title: 'كان يا ما كان',
-  description: 'مكتبة عربية مجانية للسيرة والتاريخ والملاحم والأدب. اقرأ مباشرة أو نزّل الكتاب.',
+  description: 'مكتبة عربية مجانية للسيرة والتاريخ والملاحم والأدب، تقرأ كتبها كاملة هنا.',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

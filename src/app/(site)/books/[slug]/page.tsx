@@ -86,10 +86,7 @@ async function BookContent({ params }: Pick<PageProps<'/books/[slug]'>, 'params'
           </p>
           <p className="mt-5 max-w-[40em] text-xl leading-loose">{book.description}</p>
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <ComingSoonButton label="اقرأ الآن" primary />
-            <ComingSoonButton label="نزّل PDF" />
-          </div>
+          <ReadSoon />
 
           <SourceBlock book={book} />
 
@@ -131,21 +128,25 @@ function BookSkeleton() {
 }
 
 /**
- * Reading arrives in phase 3 and PDFs in phase 5. Until then the actions are visible but
- * inert, so readers know what's coming (aria-disabled keeps them focusable and announced).
+ * The reader arrives in phase 3. Until a book has its text, «اقرأ الآن» is visible but
+ * inert (aria-disabled keeps it focusable and announced), and a line says why.
  */
-function ComingSoonButton({ label, primary = false }: { label: string; primary?: boolean }) {
+function ReadSoon() {
   return (
-    <button
-      type="button"
-      aria-disabled="true"
-      className={`inline-flex cursor-not-allowed items-center gap-2 rounded-full px-6 py-2.5 text-xl font-bold ${
-        primary ? 'bg-ochre text-[#FFF6E6]' : 'border-[1.5px] border-ochre text-ochre-ink'
-      }`}
-    >
-      {label}
-      <span className={`rounded-full px-2 text-sm font-normal ${primary ? 'border border-[#FFF6E6]/60' : 'border border-ochre/50'}`}>قريبًا</span>
-    </button>
+    <div className="mt-6">
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-describedby="read-soon"
+        className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-ochre px-6 py-2.5 text-xl font-bold text-[#FFF6E6]"
+      >
+        اقرأ الآن
+        <span className="rounded-full border border-[#FFF6E6]/60 px-2 text-sm font-normal">قريبًا</span>
+      </button>
+      <p id="read-soon" className="mt-2 text-base text-earth-soft">
+        نجهّز نص هذا الكتاب، وتقدر تقرأه هنا كاملًا قريبًا.
+      </p>
+    </div>
   );
 }
 

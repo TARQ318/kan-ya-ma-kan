@@ -39,7 +39,7 @@ function Hero() {
           className="mt-3 max-w-[34em] text-xl leading-loose text-earth-soft motion-safe:animate-rise sm:text-2xl sm:leading-loose"
           style={{ animationDelay: '120ms' }}
         >
-          سِيَر وقصص نافعة من التاريخ، وملاحم قديمة، وكتب في الثقافة الدينية. تقرأها هنا مباشرة أو تنزّلها، مجانًا.
+          سِيَر وقصص نافعة من التاريخ، وملاحم قديمة، وكتب في الثقافة الدينية. تقرأها هنا مباشرة، مجانًا.
         </p>
 
         <form
