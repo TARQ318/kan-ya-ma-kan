@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كان يا ما كان: النسخة المعتمدة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sand:#E9D8B6; --sand-light:#F4E9D2; --dune:#D9BE8C; --clay:#C4955F; --clay-dark:#A87A48;
+    --earth:#3B2A1C; --earth-soft:#5C4128; --accent:#96552E; --wood:#6E4B2C; --light:#FFF4DA;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#57534e;font-family:"Amiri",serif;color:#f5f5f4;padding:28px 20px 60px}
+  .head{max-width:1100px;margin:0 auto 16px;display:flex;justify-content:space-between;align-items:end;gap:16px}
+  .head h1{font-size:26px;font-weight:700;margin-bottom:2px}
+  .head p{color:#e7e5e4;font-size:17px;line-height:1.8;max-width:760px}
+  .replay{font:inherit;font-size:17px;font-weight:700;background:#f5f5f4;color:#292524;border:0;border-radius:999px;padding:8px 22px;cursor:pointer;white-space:nowrap}
+  .replay:focus-visible,.skip:focus-visible,.door:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+  .frame{max-width:1100px;margin:0 auto;height:640px;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .notes{max-width:1100px;margin:14px auto 0;color:#e7e5e4;font-size:16px;line-height:2}
+  .notes b{color:#fff}
+  .swatches{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+  .sw{display:flex;align-items:center;gap:6px;font-size:15px}
+  .sw i{width:18px;height:18px;border-radius:4px;border:1px solid rgba(255,255,255,.3)}
+
+  .stage{position:absolute;inset:0;background:var(--sand)}
+
+  /* ============== INTRO ============== */
+  .intro{position:absolute;inset:0;z-index:3;transition:opacity .5s}
+  .scene{position:absolute;inset:0;transform-origin:50% calc(100% - 145px);transition:transform 1s cubic-bezier(.8,0,.95,.45),filter 1s}
+  .sky{position:absolute;inset:0;background:linear-gradient(180deg,#F3E6C9 0%,#E9D2A6 55%,#DDBB85 100%)}
+  .sun{position:absolute;width:160px;height:160px;border-radius:50%;left:14%;top:18%;background:radial-gradient(circle,#FFF2D2 0%,rgba(255,242,210,0) 70%)}
+  .dust{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 30%,rgba(255,255,255,.35),transparent 50%)}
+  .ground{position:absolute;bottom:0;left:0;right:0;height:120px}
+  .title-top{position:absolute;top:40px;width:100%;text-align:center;color:var(--earth);opacity:0;animation:up .9s .3s forwards}
+  .title-top h2{font-size:54px;font-weight:700;line-height:1.2}
+  .title-top p{font-size:19px;color:var(--earth-soft);margin-top:4px}
+  @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  .building{position:absolute;left:50%;bottom:40px;width:440px;height:400px;transform:translateX(-50%);opacity:0;animation:show 1s forwards}
+  @keyframes show{to{opacity:1}}
+  .building svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+  /* door: matches the SVG doorway at x 170-270, y 190-400 */
+  .door{position:absolute;left:170px;top:190px;width:100px;height:210px;cursor:pointer;border:0;background:none;padding:0;
+        clip-path:path("M0 210 L0 60 Q0 15 50 0 Q100 15 100 60 L100 210 Z");perspective:600px}
+  .door .inside{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 70%,#FFFBEA 0%,#F7D995 45%,#C9893F 100%)}
+  .door .inside::after{content:"";position:absolute;inset:30% 8% 0;background:
+      repeating-linear-gradient(180deg,transparent 0 22px,rgba(110,75,44,.8) 22px 25px),
+      repeating-linear-gradient(90deg,rgba(150,85,46,.45) 0 4px,transparent 4px 6px,rgba(150,85,46,.25) 6px 9px,transparent 9px 11px)}
+  .leaf{position:absolute;top:0;bottom:0;width:50%;background-color:var(--wood);
+        background-image:radial-gradient(circle,#D2A55E 1.6px,transparent 2px),linear-gradient(90deg,rgba(0,0,0,.18) 1px,transparent 1px);
+        background-size:16px 16px,100% 100%;background-position:4px 6px,0 0;
+        transition:transform .8s cubic-bezier(.6,0,.25,1)}
+  .leaf.r{right:0;transform-origin:right center}
+  .leaf.l{left:0;transform-origin:left center}
+  .crack{position:absolute;left:calc(50% - 1px);top:12%;bottom:0;width:2px;background:#FFE9B0;box-shadow:0 0 10px 3px rgba(255,220,140,.8);animation:breathe 1.8s ease-in-out infinite;transition:opacity .3s}
+  @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
+  .door:hover .leaf.r{transform:rotateY(-12deg)}
+  .door:hover .leaf.l{transform:rotateY(12deg)}
+  .hint{position:absolute;left:50%;top:-58px;z-index:2;transform:translateX(-50%);font-size:18px;color:var(--earth);background:rgba(244,233,210,.85);padding:4px 16px;border-radius:999px;opacity:0;animation:show .5s .5s forwards;white-space:nowrap}
+
+  /* OPEN */
+  .open .leaf.r{transform:rotateY(-108deg)}
+  .open .leaf.l{transform:rotateY(108deg)}
+  .open .crack,.open .hint{opacity:0!important}
+  /* PULL IN */
+  .dive .scene{transform:scale(11);filter:blur(1.5px)}
+  .dive .title-top{opacity:0;transition:opacity .3s}
+  /* TUNNEL */
+  .tunnel{position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse at 50% 55%,var(--light) 0%,#F2D7A0 45%,#C99556 100%);opacity:0;pointer-events:none;overflow:hidden;transition:opacity .35s}
+  .ring{position:absolute;left:50%;top:52%;width:300px;height:400px;margin:-200px 0 0 -150px;border:26px solid var(--clay-dark);border-bottom:0;border-radius:150px 150px 0 0;opacity:0;transform:scale(.15);
+        box-shadow:inset 0 0 0 6px rgba(110,75,44,.5)}
+  .ring::before,.ring::after{content:"";position:absolute;top:24%;bottom:0;width:34px;background:repeating-linear-gradient(180deg,transparent 0 30px,var(--wood) 30px 34px),repeating-linear-gradient(90deg,#96552E 0 5px,#C4955F 5px 8px,#6E4B2C 8px 12px)}
+  .ring::before{right:-6px}.ring::after{left:-6px}
+  .in-tunnel .tunnel{opacity:1}
+  .in-tunnel .ring{animation:fly 1.05s cubic-bezier(.5,0,.9,.6) forwards}
+  .in-tunnel .ring:nth-child(2){animation-delay:.12s}
+  .in-tunnel .ring:nth-child(3){animation-delay:.24s}
+  .in-tunnel .ring:nth-child(4){animation-delay:.36s}
+  .in-tunnel .ring:nth-child(5){animation-delay:.48s}
+  @keyframes fly{0%{opacity:0;transform:scale(.15)}20%{opacity:1}100%{opacity:1;transform:scale(5)}}
+  .flash{position:absolute;inset:0;background:var(--light);opacity:0;transition:opacity .45s}
+  .home .flash{opacity:1}
+  .home .intro,.home .tunnel{opacity:0;visibility:hidden;transition:opacity .5s .3s,visibility 0s .8s}
+
+  .skip{position:absolute;top:14px;left:16px;z-index:6;font:inherit;font-size:16px;background:rgba(59,42,28,.12);color:var(--earth);border:1px solid rgba(59,42,28,.35);border-radius:999px;padding:2px 16px;cursor:pointer}
+  .home .skip{display:none}
+
+  /* ============== HOMEPAGE ============== */
+  .site{position:absolute;inset:0;background:var(--sand);color:var(--earth);opacity:0;display:grid;grid-template-rows:auto auto 1fr;
+        background-image:radial-gradient(ellipse at 85% 0%,rgba(255,250,235,.7),transparent 55%)}
+  .home .site{opacity:1;transition:opacity .6s .5s}
+  .crenel{height:16px;background:linear-gradient(135deg,transparent 50%,var(--sand) 50%) 0 0/22px 22px,linear-gradient(225deg,transparent 50%,var(--sand) 50%) 0 0/22px 22px;background-color:var(--clay)}
+  .site nav{display:flex;align-items:center;gap:30px;padding:14px 40px;font-size:19px;color:var(--earth-soft)}
+  .site .brand{font-size:32px;font-weight:700;color:var(--earth);margin-inline-end:auto}
+  .site .login{border:1.5px solid var(--accent);color:var(--accent);padding:2px 18px;border-radius:999px}
+  .site main{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;padding:22px 40px 0}
+  .site main .reveal{opacity:0;transform:translateY(14px)}
+  .home .site main .reveal{opacity:1;transform:none;transition:opacity .7s,transform .7s}
+  .home .r1{transition-delay:.7s!important}.home .r2{transition-delay:.85s!important}.home .r3{transition-delay:1s!important}.home .r4{transition-delay:1.15s!important}.home .r5{transition-delay:1.3s!important}
+  .site h2{font-size:64px;line-height:1.25;font-weight:700}
+  .site .lede{font-size:22px;line-height:1.8;color:var(--earth-soft);margin:6px 0 22px;max-width:30em}
+  .site .search{display:flex;max-width:500px;background:var(--sand-light);border:1.5px solid #C9A877;border-radius:10px;overflow:hidden}
+  .site .search span{flex:1;padding:10px 16px;color:#8A7253;font-size:19px}
+  .site .search b{background:var(--accent);color:#FFF6E6;padding:10px 26px;font-size:19px}
+  .site .cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .site .cats span{border:1px solid #C9A877;background:rgba(244,233,210,.6);padding:3px 16px;border-radius:999px;font-size:17px}
+  .card{background:var(--sand-light);border:1px solid #D9C29A;border-radius:14px;padding:14px 18px;margin-bottom:12px}
+  .card h4{font-size:16px;color:var(--accent);font-weight:700}
+  .card .t{font-size:24px;font-weight:700;line-height:1.4}
+  .card p{font-size:16px;color:var(--earth-soft);line-height:1.6}
+  .bar{height:6px;background:#E2CFA8;border-radius:6px;margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:62%;background:var(--accent);border-radius:6px}
+  .streak{display:flex;align-items:center;gap:12px;font-size:18px}
+  .streak b{font-size:30px;color:var(--accent);white-space:nowrap}
+
+
+  /* child reading */
+  .reader{position:absolute;bottom:0;right:90px;width:230px;opacity:0;transform:translateY(20px)}
+  .home .reader{opacity:1;transform:none;transition:opacity .8s 1.5s,transform .8s 1.5s}
+  .reader svg{width:100%;display:block;overflow:visible}
+  .reader .flip{transform-box:fill-box;transform-origin:right center;animation:turn 5s ease-in-out infinite}
+  @keyframes turn{0%,62%{transform:scaleX(1);opacity:1}78%{transform:scaleX(-1);opacity:1}88%{transform:scaleX(-1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+  .reader .headg{transform-box:fill-box;transform-origin:50% 100%;animation:nod 5s ease-in-out infinite}
+  @keyframes nod{0%,58%{transform:rotate(0)}70%{transform:rotate(3deg)}84%,100%{transform:rotate(0)}}
+  .reader .handL{transform-box:fill-box;transform-origin:right bottom;animation:lift 5s ease-in-out infinite}
+  @keyframes lift{0%,58%{transform:none}70%{transform:translate(10px,-6px)}80%,100%{transform:none}}
+  @media (prefers-reduced-motion:reduce){.reader .flip,.reader .headg,.reader .handL{animation:none}}
+  @media (max-width:800px){.reader{width:150px;right:20px}}
+  .stage.skipped .intro,.stage.skipped .tunnel{display:none}
+  @media (prefers-reduced-motion:reduce){.scene,.leaf,.site,.site main .reveal{transition:none!important}.in-tunnel .ring{animation:none}}
+  @media (max-width:800px){.building{transform:translateX(-50%) scale(.75);transform-origin:bottom center}.site main{grid-template-columns:1fr}.site nav a:not(.login){display:none}.site h2{font-size:44px}.title-top h2{font-size:40px}}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div>
+    <h1>«كان يا ما كان»: ادخل المكتبة</h1>
+    <p>مكتبة طين كبيرة في نص الشاشة، وبابها مقفل ويطلع من شقّه ضوء. تضغط على الباب فينفتح، وتنسحب لداخل المكتبة وتعبر بين أقواس الرفوف، وبعدها توصل للصفحة الرئيسية. لو ما ضغطت، ينفتح الباب لحاله بعد ثانيتين.</p>
+  </div>
+  <button class="replay" onclick="reset()">أعد من البداية</button>
+</div>
+
+<div class="frame"><div class="stage" id="stage">
+
+  <!-- ===== homepage ===== -->
+  <div class="site">
+    <div class="crenel"></div>
+    <nav><span class="brand">كان يا ما كان</span><a>الأقسام</a><a>الحكايات</a><a>مسارات القراءة</a><a>مكتبتي</a><a class="login">سجّل دخولك</a></nav>
+    <main>
+      <div>
+        <h2 class="reveal r1">لكل كتابٍ حكاية</h2>
+        <p class="lede reveal r2">سِيَر وقصص نافعة من التاريخ، وملاحم قديمة، وكتب في الثقافة الدينية. تقرأها هنا مباشرة أو تنزّلها، مجانًا.</p>
+        <div class="search reveal r3"><span>ابحث عن حكاية أو كتاب أو مؤلف</span><b>ابحث</b></div>
+        <div class="cats reveal r4"><span>السيرة والتاريخ الإسلامي</span><span>قصص من التاريخ</span><span>الملاحم القديمة</span><span>الحِكَم والأمثال</span><span>الرحلات</span></div>
+      </div>
+      <div class="reveal r5">
+        <div class="card"><h4>حكاية اليوم</h4><div class="t">حين بنى المنصور بغداد</div><p>كيف اختار الخليفة موقع المدينة المدوّرة؟ تقرأها في 4 دقائق.</p></div>
+        <div class="card"><h4>كمّل من حيث وقفت</h4><div class="t">رحلة ابن بطوطة</div><p>الصفحة 148 من 240</p><div class="bar"><i></i></div></div>
+        <div class="card streak"><b>٦ 🔥</b>أيام متواصلة وأنت تقرأ. لا توقف السلسلة!</div>
+      </div>
+    </main>
+    <div class="reader" aria-hidden="true">
+      <svg viewBox="0 0 230 200">
+        <!-- rug -->
+        <ellipse cx="115" cy="190" rx="105" ry="10" fill="#C4955F"/>
+        <path d="M20 190 Q115 172 210 190" fill="none" stroke="#96552E" stroke-width="2" stroke-dasharray="6 5"/>
+        <!-- cushion -->
+        <ellipse cx="115" cy="178" rx="62" ry="13" fill="#A87A48"/>
+        <!-- crossed legs -->
+        <path d="M52 176 Q62 150 115 150 Q168 150 178 176 Q148 186 115 184 Q82 186 52 176Z" fill="#5C4128"/>
+        <path d="M70 172 Q115 160 160 172" fill="none" stroke="#3B2A1C" stroke-width="2" opacity=".5"/>
+        <!-- body (thobe) -->
+        <path d="M88 156 Q84 108 115 98 Q146 108 142 156Z" fill="#7A5A3A"/>
+        <!-- head with cap, tilted toward the book -->
+        <g class="headg">
+          <circle cx="115" cy="76" r="22" fill="#5C4128"/>
+          <path d="M93 72 Q94 50 115 50 Q136 50 137 72 Q126 64 115 64 Q104 64 93 72Z" fill="#E9D8B6"/>
+          <path d="M93 72 Q104 64 115 64 Q126 64 137 72" fill="none" stroke="#C4955F" stroke-width="2"/>
+        </g>
+        <!-- arms -->
+        <path d="M96 116 Q84 134 86 146 L96 146 Q96 134 104 122Z" fill="#7A5A3A"/>
+        <path d="M134 116 Q146 134 144 146 L134 146 Q134 134 126 122Z" fill="#7A5A3A"/>
+        <!-- open book (Arabic: pages turn from left to right) -->
+        <path d="M115 132 Q98 124 78 128 L80 156 Q98 152 115 160Z" fill="#F4E9D2" stroke="#A87A48" stroke-width="1.2"/>
+        <path d="M115 132 Q132 124 152 128 L150 156 Q132 152 115 160Z" fill="#FBF4E4" stroke="#A87A48" stroke-width="1.2"/>
+        <g stroke="#B79B74" stroke-width="1.2">
+          <path d="M86 136 L108 138 M86 142 L108 144 M86 148 L104 150"/>
+          <path d="M122 138 L144 136 M122 144 L144 142 M126 150 L144 148"/>
+        </g>
+        <path d="M115 132 L115 160" stroke="#96552E" stroke-width="2"/>
+        <!-- the page being turned -->
+        <g class="flip">
+          <path d="M115 132 Q98 124 78 128 L80 156 Q98 152 115 160Z" fill="#EFE0C2" stroke="#A87A48" stroke-width="1.2"/>
+          <path d="M88 137 L108 139 M88 143 L108 145" stroke="#C2A67D" stroke-width="1.2"/>
+        </g>
+        <!-- hands -->
+        <circle class="handL" cx="82" cy="150" r="6" fill="#5C4128"/>
+        <circle cx="148" cy="150" r="6" fill="#5C4128"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ===== intro ===== -->
+  <div class="intro">
+    <div class="scene">
+      <div class="sky"></div><div class="sun"></div><div class="dust"></div>
+      <div class="title-top"><h2>كان يا ما كان</h2><p>مكتبة الحكايات والتاريخ</p></div>
+
+      <svg class="ground" viewBox="0 0 1100 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 50 Q260 20 540 48 T1100 40 L1100 120 L0 120Z" fill="#D2B07A"/>
+        <path d="M0 84 Q300 60 640 86 T1100 78 L1100 120 L0 120Z" fill="#C49E66"/>
+      </svg>
+
+      <div class="building">
+        <svg viewBox="0 0 440 400" aria-hidden="true">
+          <defs>
+            <pattern id="cren" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M0 16 L11 0 L22 16Z" fill="#C4955F"/></pattern>
+            <pattern id="crenD" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M0 16 L11 0 L22 16Z" fill="#A87A48"/></pattern>
+            <linearGradient id="wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#CFA16A"/><stop offset="1" stop-color="#B9894F"/></linearGradient>
+          </defs>
+          <ellipse cx="220" cy="402" rx="230" ry="10" fill="rgba(90,60,30,.25)"/>
+          <!-- side towers -->
+          <rect x="14" y="132" width="88" height="268" fill="#A87A48"/>
+          <rect x="14" y="116" width="88" height="16" fill="url(#crenD)"/>
+          <rect x="338" y="132" width="88" height="268" fill="#A87A48"/>
+          <rect x="338" y="116" width="88" height="16" fill="url(#crenD)"/>
+          <path d="M44 220 L44 196 Q58 178 72 196 L72 220Z M368 220 L368 196 Q382 178 396 196 L396 220Z" fill="#5C4128"/>
+          <path d="M44 300 L44 276 Q58 258 72 276 L72 300Z M368 300 L368 276 Q382 258 396 276 L396 300Z" fill="#5C4128"/>
+          <!-- main block -->
+          <rect x="88" y="78" width="264" height="322" fill="url(#wall)"/>
+          <rect x="88" y="62" width="264" height="16" fill="url(#cren)"/>
+          <!-- triangle vents row -->
+          <g fill="#6E4B2C">
+            <path d="M118 112 L126 98 L134 112Z"/><path d="M148 112 L156 98 L164 112Z"/><path d="M276 112 L284 98 L292 112Z"/><path d="M306 112 L314 98 L322 112Z"/>
+          </g>
+          <!-- plaque -->
+          <rect x="150" y="126" width="140" height="40" rx="3" fill="#E9D8B6" stroke="#6E4B2C" stroke-width="2"/>
+          <text x="220" y="154" text-anchor="middle" font-family="Amiri, serif" font-weight="700" font-size="21" fill="#3B2A1C">دار الحكايات</text>
+          <!-- door surround -->
+          <path d="M160 400 L160 250 Q160 194 220 178 Q280 194 280 250 L280 400Z" fill="#8E6238"/>
+          <path d="M170 400 L170 250 Q170 205 220 190 Q270 205 270 250 L270 400Z" fill="#3B2A1C"/>
+          <!-- lamps -->
+          <g><circle cx="140" cy="250" r="16" fill="rgba(255,226,150,.45)"/><rect x="134" y="242" width="12" height="18" rx="2" fill="#6E4B2C"/><rect x="137" y="246" width="6" height="10" fill="#FFE2A0"/></g>
+          <g><circle cx="300" cy="250" r="16" fill="rgba(255,226,150,.45)"/><rect x="294" y="242" width="12" height="18" rx="2" fill="#6E4B2C"/><rect x="297" y="246" width="6" height="10" fill="#FFE2A0"/></g>
+          <!-- steps -->
+          <rect x="150" y="392" width="140" height="8" fill="#9C7043"/>
+        </svg>
+        <button class="door" aria-label="افتح باب المكتبة" onclick="enter()">
+          <span class="inside"></span>
+          <span class="leaf l"></span><span class="leaf r"></span>
+          <span class="crack"></span>
+        </button>
+        <div class="hint">اضغط على الباب لتدخل</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tunnel" aria-hidden="true">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="flash"></div>
+  </div>
+
+  <button class="skip" onclick="skip()">تخطَّ</button>
+</div></div>
+
+<div class="notes">
+  <b>الألوان الجديدة (ترابية):</b>
+  <div class="swatches">
+    <span class="sw"><i style="background:#E9D8B6"></i>رمل</span><span class="sw"><i style="background:#F4E9D2"></i>رمل فاتح</span><span class="sw"><i style="background:#C4955F"></i>طين</span><span class="sw"><i style="background:#96552E"></i>مغرة (للأزرار)</span><span class="sw"><i style="background:#3B2A1C"></i>تراب داكن (للنصوص)</span>
+  </div>
+  <b>الخط:</b> خط «الأميري» في كل الموقع: الشعار والعناوين والنصوص والأزرار، بأوزان مختلفة عشان يكون كل شي متناسق.
+</div>
+
+<script>
+  const st=()=>document.getElementById('stage');
+  let timers=[];
+  function enter(){
+    const s=st(); if(s.classList.contains('open'))return;
+    timers.forEach(clearTimeout); timers=[];
+    s.classList.add('open');
+    timers.push(setTimeout(()=>s.classList.add('dive'),600));
+    timers.push(setTimeout(()=>s.classList.add('in-tunnel'),1350));
+    timers.push(setTimeout(()=>s.classList.add('home'),2450));
+  }
+  function skip(){const s=st();timers.forEach(clearTimeout);s.classList.add('open','home','skipped');}
+  function reset(){
+    timers.forEach(clearTimeout);timers=[];
+    const s=st();const c=s.cloneNode(true);c.className='stage';s.replaceWith(c);
+    timers.push(setTimeout(enter,2000));
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){skip();}else{timers.push(setTimeout(enter,2000));}
+</script>
+</body>
+</html>
