@@ -43,8 +43,8 @@
 - سياسة الأمان (CSP) بدون nonce عشان السرعة والتخزين المسبق (قرار موثّق).
 
 ## ينتظر صاحب المشروع (قبل النشر) — بالترتيب
-1. **حساب Vercel** مجاني (vercel.com/signup ← «Continue with GitHub» ← خطة Hobby). لا تستورد المشروع للحين.
-2. **مفاتيح Google** (console.cloud.google.com): مشروع جديد ← OAuth consent screen (External) ← Credentials ← OAuth client ID (Web application) مع:
+1. ✅ **حساب Vercel** مجاني (vercel.com/signup ← «Continue with GitHub» ← خطة Hobby). لا تستورد المشروع للحين.
+2. ✅ (محليًا، 2026-12-01: الزر يوصل لصفحة Google باسم «كان يا ما كان». قبل النشر نضيف رابط الموقع الحقيقي ونضغط Publish app) **مفاتيح Google** (console.cloud.google.com): مشروع جديد ← OAuth consent screen (External) ← Credentials ← OAuth client ID (Web application) مع:
    - Authorized JavaScript origins: `http://localhost:3000`
    - Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google`
    - انسخ القيمتين إلى `.env.local` في `GOOGLE_CLIENT_ID` و `GOOGLE_CLIENT_SECRET` (لا ترسلها في المحادثة).
