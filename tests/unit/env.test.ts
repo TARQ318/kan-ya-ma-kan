@@ -44,4 +44,9 @@ describe('parseEnv', () => {
   test('allows the memory transport for a local production build (e2e tests)', () => {
     expect(parseEnv({ ...valid, NODE_ENV: 'production', EMAIL_TRANSPORT: 'memory' }).EMAIL_TRANSPORT).toBe('memory');
   });
+
+  test('allows the file transport locally and refuses it on the live deployment', () => {
+    expect(parseEnv({ ...valid, EMAIL_TRANSPORT: 'file' }).EMAIL_TRANSPORT).toBe('file');
+    expect(() => parseEnv({ ...valid, VERCEL_ENV: 'production', EMAIL_TRANSPORT: 'file' })).toThrow(/EMAIL_TRANSPORT/);
+  });
 });

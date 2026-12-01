@@ -1,11 +1,12 @@
 import 'server-only';
 import { db } from '@/lib/db/client';
 import { env } from '@/lib/env';
-import { createMemorySender, createResendSender, type EmailSender } from '@/lib/email/sender';
+import { createFileSender, createMemorySender, createResendSender, type EmailSender } from '@/lib/email/sender';
 import { createAuth } from './server';
 
 function emailSender(): EmailSender {
   if (env.EMAIL_TRANSPORT === 'resend') return createResendSender(env.RESEND_API_KEY!, env.EMAIL_FROM);
+  if (env.EMAIL_TRANSPORT === 'file') return createFileSender(env.EMAIL_FILE);
   return createMemorySender();
 }
 

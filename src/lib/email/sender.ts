@@ -1,3 +1,5 @@
+import { appendFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { Resend } from 'resend';
 
 export type EmailMessage = { to: string; subject: string; html: string; text: string };
@@ -25,6 +27,16 @@ export function createMemorySender(): MemorySender {
     sent,
     async send(msg) {
       sent.push(msg);
+    },
+  };
+}
+
+/** Appends each message as a JSON line. Local and e2e only (refused on the live deployment by env.ts). */
+export function createFileSender(file: string): EmailSender {
+  return {
+    async send(msg) {
+      await mkdir(path.dirname(file), { recursive: true });
+      await appendFile(file, `${JSON.stringify({ ...msg, at: Date.now() })}\n`, 'utf8');
     },
   };
 }

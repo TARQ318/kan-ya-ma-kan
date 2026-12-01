@@ -9,7 +9,9 @@ const schema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1),
-    EMAIL_TRANSPORT: z.enum(['resend', 'memory']).default('resend'),
+    EMAIL_TRANSPORT: z.enum(['resend', 'memory', 'file']).default('resend'),
+    /** Where the 'file' transport writes (e2e tests read it). */
+    EMAIL_FILE: z.string().default('.e2e/emails.jsonl'),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     VERCEL_ENV: z.enum(['development', 'preview', 'production']).optional(),
   })
