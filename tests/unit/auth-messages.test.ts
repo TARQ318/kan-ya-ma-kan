@@ -1,0 +1,19 @@
+import { expect, test } from 'vitest';
+import { authErrorMessage } from '@/lib/auth/messages';
+
+test.each([
+  ['INVALID_EMAIL_OR_PASSWORD', 'الإيميل أو كلمة المرور غير صحيحة'],
+  ['EMAIL_NOT_VERIFIED', 'أكّد إيميلك أولًا'],
+  ['TOO_MANY_REQUESTS', 'محاولات كثيرة، جرّب بعد دقيقة'],
+  ['INVALID_TOKEN', 'انتهت صلاحية الرابط أو استُخدم من قبل'],
+  ['TOKEN_EXPIRED', 'انتهت صلاحية الرابط أو استُخدم من قبل'],
+  ['PASSWORD_TOO_SHORT', 'كلمة المرور لازم تكون 8 أحرف على الأقل'],
+  ['INVALID_EMAIL', 'اكتب إيميل صحيح'],
+])('%s → Arabic copy', (code, copy) => {
+  expect(authErrorMessage(code)).toBe(copy);
+});
+
+test('unknown codes get a safe generic message', () => {
+  expect(authErrorMessage('SOMETHING_NEW')).toBe('صار خطأ غير متوقع، جرّب مرة ثانية');
+  expect(authErrorMessage(undefined)).toBe('صار خطأ غير متوقع، جرّب مرة ثانية');
+});

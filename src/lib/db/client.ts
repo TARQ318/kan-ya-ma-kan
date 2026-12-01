@@ -1,12 +1,12 @@
 import { Pool } from 'pg';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { PgliteDatabase } from 'drizzle-orm/pglite';
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { env } from '@/lib/env';
 import * as schema from './schema';
 
 export type Schema = typeof schema;
 /** Every server function that touches the DB takes a `Db`, so tests can inject PGlite. */
-export type Db = NodePgDatabase<Schema> | PgliteDatabase<Schema>;
+export type Db = PgDatabase<PgQueryResultHKT, Schema>;
 
 const globalForDb = globalThis as unknown as { kymkPool?: Pool };
 
