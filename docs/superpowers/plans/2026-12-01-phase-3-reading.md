@@ -93,19 +93,21 @@ tests/e2e/{reader,reading-progress,nudge,import,my-library}.spec.ts, tests/e2e/h
 - [ ] **Step 1: Write the failing tests:** page 4 returns chapter 2 and its first page's text. Page 0, 6, `NaN` and `1.5` → null. A draft book with text → null. A published book with no text → `getReadableBook` null.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. Commit: `feat: reader queries with per-chapter caching`.
 
-### Task 3: The reader
+### Task 3: The reader — a focused, book-like page
 
-**Files:** Create `src/app/(site)/read/[slug]/[page]/page.tsx`, `src/app/(site)/read/[slug]/page.tsx`, `src/components/reader/{ReaderControls,ChapterMenu,EndOfBook}.tsx`, `scripts/demo-text.ts`, `tests/e2e/helpers/reader-book.ts`. Modify `src/app/(site)/books/[slug]/page.tsx` («اقرأ الآن» becomes a link to `/read/<slug>` when `pageCount > 0`), `tests/e2e/global-setup.ts` and `global-teardown.ts`. Test: `tests/e2e/reader.spec.ts`.
+**Owner requirement (2026-12-01):** reading must feel like holding a real book. Nothing distracts: no site header, no footer, no cards. Progress saves the moment the reader leaves, with no save button.
+
+**Files:** Create `src/app/(reader)/layout.tsx` (no site header or footer), `src/app/(reader)/read/[slug]/[page]/page.tsx`, `src/app/(reader)/read/[slug]/page.tsx`, `src/components/reader/{ReaderControls,ChapterMenu,EndOfBook}.tsx`, `scripts/demo-text.ts`, `tests/e2e/helpers/reader-book.ts`. Modify `src/app/(site)/books/[slug]/page.tsx` («اقرأ الآن» becomes a link to `/read/<slug>` when `pageCount > 0`), `tests/e2e/global-setup.ts` and `global-teardown.ts`. Test: `tests/e2e/reader.spec.ts`.
 
 **Interfaces:**
 - Consumes: `cachedReadableBook`, `cachedReaderPage`, `saveChapters`.
-- Produces: the route `/read/<slug>/<page>`. `generateStaticParams` returns page 1 of every readable book; other pages render on first visit and are then cached. `/read/<slug>` redirects to `/read/<slug>/1` (Task 4 adds resume). The page renders inside `<Suspense>`: the h1 is the book title, then the chapter title, the page text (paragraphs as `<p>`), «صفحة N من M», a progress bar, and links «السابقة» (`rel="prev"`, right) and «التالية» (`rel="next"`, left). The last page shows `<EndOfBook>` («خلصت الكتاب!», the «المصدر والرخصة» block from the book page, and «كتب مشابهة»). Title: `<book> · صفحة N · كان يا ما كان`, `robots: noindex` except page 1.
+- Produces: the route `/read/<slug>/<page>`. `generateStaticParams` returns page 1 of every readable book; other pages render on first visit and are then cached. `/read/<slug>` redirects to `/read/<slug>/1` (Task 4 adds resume). The page renders inside `<Suspense>` as a single sheet of paper (background `#FBF4E4`, max width 38rem, centred, soft shadow, generous margins). A running head carries the chapter title, then the page text follows (paragraphs as `<p>`, justified, first-line indent), with the page number centred at the foot like a printed book. A slim top bar holds «‹ الكتاب» (back to `/books/<slug>`), the book title as the h1 (small), and the controls. A 2 px progress line sits under it. Below the sheet are links «السابقة» (`rel="prev"`, right) and «التالية» (`rel="next"`, left). On touch screens, tapping the left or right third of the sheet turns the page. «صفحة N من M» is the accessible name of the progress line. The last page shows `<EndOfBook>` («خلصت الكتاب!», the «المصدر والرخصة» block from the book page, and «كتب مشابهة»). Title: `<book> · صفحة N · كان يا ما كان`, `robots: noindex` except page 1.
 - Produces: `<ReaderControls>` (client): a chapter menu (`<details>` with `aria-label="الفصول"`), «حجم الخط» with three sizes (20/24/28 px, line-height 2), and «الوضع الليلي» (background `#1F1912`, text `#EADBC0`). Preferences live in `localStorage['kymk:reader-prefs']`. ArrowLeft and ArrowRight navigate (left = next).
 - Produces: `READER_BOOK` in `tests/e2e/helpers/reader-book.ts`: slug `e2e-reader-book`, title «كتاب القارئ التجريبي», section `epics`, three chapters of 4, 4 and 4 pages (12 pages; > 10 for the nudge), each page starting «الصفحة <n>». Global setup inserts it published through `saveChapters`, and teardown deletes it. (The web server builds before global setup runs, so this book never enters prerendered lists.)
 - Produces: `scripts/demo-text.ts <slug>` adds three short chapters of plainly labelled sample text («نص تجريبي للعرض فقط») to a book, so the owner can try the reader locally. It refuses to run when `VERCEL_ENV=production`.
 
 - [ ] **Step 1: Write the failing e2e tests:** the book page's «اقرأ الآن» goes to `/read/e2e-reader-book`, which lands on page 1. «التالية» goes to 2, then «السابقة» back to 1. ArrowLeft goes to 2. The chapter menu jumps to chapter 3 (page 9). Font size and night mode survive a reload. Page 12 shows «خلصت الكتاب!» and the source block. `/read/e2e-reader-book/99999`, `/abc` and `/1.5` show the not-found page; `/0` redirects to `/1`. *(Review Focus 1)* An unreadable book (`kalila-wa-dimna` with no text) → not found. The book page of a book without text still shows the disabled «اقرأ الآن» «قريبًا».
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. Each prev/next `<Link>` prefetches. **Step 4:** PASS, plus manual reading at 375 and 1280. Commit: `feat: the reader`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. Each prev/next `<Link>` prefetches. **Step 4:** PASS, plus manual reading at 375 and 1280, in day and night mode, checking that nothing but the page draws the eye. Commit: `feat: the reader`.
 
 ### Task 4: Read timer, guest progress and resume
 
@@ -115,7 +117,7 @@ tests/e2e/{reader,reading-progress,nudge,import,my-library}.spec.ts, tests/e2e/h
 - Produces: `riyadhDay(date: Date): string` (`YYYY-MM-DD` in UTC+3).
 - Produces: `createPageTimer({ thresholdMs = 15_000, now = Date.now, onCounted }): { show(page: number): void; hide(): void; dispose(): void }`. `show` starts timing a page and `hide` pauses (tab hidden). `onCounted(page)` fires once per page per mount, when its visible time reaches 15 s, including when the reader leaves it after ≥ 15 s.
 - Produces, in `local-store.ts` (key `kymk:progress`, `{ v: 1, books: Record<slug, { page: number; pageCount: number; at: string }>, days: Record<YYYY-MM-DD, number>, readTotal: number, importedFor?: string }`): `loadLocal()`, `setLocalPosition(slug, page, pageCount, now)`, `addLocalRead(now)` (adds 1 to `days[riyadhDay(now)]` and `readTotal`), and `markImported(userId)`. Invalid or unknown-version data, and any storage exception, behave as empty storage *(Review Focus 4)*.
-- Produces: `<ReaderIsland slug page pageCount chapterPosition signedIn />` (client). It runs the timer, calls `setLocalPosition` on every page view and `addLocalRead` on count, and pauses on `visibilitychange`. The reader page mounts it in **its own** `<Suspense fallback={null}>`, whose async wrapper reads the session to pass `signedIn`. That keeps the session out of the page text, which stays in the cached static shell.
+- Produces: `<ReaderIsland slug page pageCount chapterPosition signedIn />` (client). It runs the timer, calls `setLocalPosition` **as soon as a page opens** (so leaving at any moment keeps the place), calls `addLocalRead` on count, and pauses on `visibilitychange`. On `pagehide`, and when the tab becomes hidden, it credits a page whose visible time already reached 15 s. The reader page mounts it in **its own** `<Suspense fallback={null}>`, whose async wrapper reads the session to pass `signedIn`. That keeps the session out of the page text, which stays in the cached static shell.
 - Resume: `/read/<slug>` for a guest is a tiny client page that reads `loadLocal().books[slug]` and `router.replace`s to that page, or page 1. It shows «نكمّل من الصفحة N…» meanwhile.
 
 - [ ] **Step 1: Write the failing tests.** Unit: `riyadhDay` maps `2026-12-01T20:59Z` → `2026-12-01` and `21:00Z` → `2026-12-02`. The timer counts at exactly 15 000 ms of visible time, not at 14 999. Hidden time doesn't count. Two pages flipped at 5 s each count nothing. `loadLocal` returns empty for `'{bad json'`, `{v: 99}` and a throwing `localStorage`. e2e (Playwright `page.clock`): stay 15 s on page 1 → `readTotal` 1. Flip pages 2–4 quickly → still 1. Leave and open `/read/e2e-reader-book` → lands on the last page viewed.
@@ -181,6 +183,22 @@ tests/e2e/{reader,reading-progress,nudge,import,my-library}.spec.ts, tests/e2e/h
 **Files:** Extend `tests/e2e/a11y.spec.ts` with `/read/e2e-reader-book/1` (day and night mode), `/read/e2e-reader-book/12` and `/my` (signed in).
 
 - [ ] **Step 1:** Add the pages. **Step 2:** Run the gate and fix what it finds in the owning components. **Step 3:** Run `npm run lint && npm run typecheck && npm test && npm run test:e2e`: all PASS. Read a book end to end by hand at 375 px, as a guest and as an account. Commit: `test: accessibility gate on the reader and مكتبتي`.
+
+### Task 11: الإعدادات (account settings)
+
+**Owner requirement (2026-12-01):** a settings page to see my information, sign out, and delete my account.
+
+**Files:** Create `src/app/(site)/my/settings/page.tsx`, `src/app/(site)/my/settings/actions.ts`, `src/components/account/DeleteAccount.tsx`. Modify `src/lib/auth/index.ts` (enable user deletion) and `/my` (link «الإعدادات»). Test: `tests/e2e/settings.spec.ts`.
+
+**Interfaces:**
+- Page `/my/settings` (signed in; otherwise redirect to sign-in with `next`). Title «الإعدادات · كان يا ما كان». It has:
+  - «معلوماتي»: name (editable, 2–60 chars), email (read-only), «عضو منذ» (date in Arabic, Riyadh), and «طريقة الدخول» («الإيميل» and/or «Google»).
+  - «كلمة المرور» (email accounts only): a link to `/auth/forgot`.
+  - «سجّل خروجك» (the existing `SignOutButton`).
+  - «احذف حسابي»: a danger zone. A dialog explains that deleting is final and that progress, shelves and streak go with it. It requires typing «احذف حسابي» and, for email accounts, the current password. It uses Better Auth `deleteUser` (enabled in config), then lands on `/` signed out. Cascades remove every reading row.
+- Server action `updateName(name)` (zod, session) → revalidates `/my` and `/my/settings`.
+- [ ] **Step 1: Write the failing e2e tests:** a signed-in user sees their name and email on `/my/settings`. Changing the name shows on `/my`. «سجّل خروجك» signs out. Deleting needs the exact phrase (a wrong phrase keeps the button disabled) and the password. After deleting, signing in with the same email and password fails with the usual Arabic error. A guest at `/my/settings` is sent to sign-in.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. Commit: `feat: account settings with sign-out and account deletion`.
 
 ## Not in this phase
 
