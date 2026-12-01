@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { BookCover } from '@/components/books/BookCover';
 import { BookGrid } from '@/components/books/BookGrid';
 import { SourceBlock } from '@/components/books/SourceBlock';
+import { ShelfControls } from '@/components/reading/ShelfControls';
 import { Breadcrumbs } from '@/components/site/Breadcrumbs';
 import { cachedBook, cachedBookSlugs, cachedRelatedBooks } from '@/lib/library/cached';
 import { deathLabel, jsonLd } from '@/lib/library/format';
@@ -96,6 +97,12 @@ async function BookContent({ params }: Pick<PageProps<'/books/[slug]'>, 'params'
           ) : (
             <ReadSoon />
           )}
+
+          <div className="mt-4 min-h-10">
+            <Suspense fallback={null}>
+              <ShelfControls slug={book.slug} />
+            </Suspense>
+          </div>
 
           <SourceBlock book={book} />
 

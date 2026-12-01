@@ -103,3 +103,12 @@ describe('goals and shelves', () => {
     expect(await toggleShelf(t.db, 'empty', 'no-such-book', 'favorite')).toBeNull();
   });
 });
+
+describe('bookShelves', () => {
+  test('tells which personal shelves hold a book', async () => {
+    const { bookShelves } = await import('@/lib/reading/library');
+    await toggleShelf(t.db, 'reader', 'riyad-al-salihin', 'want');
+    expect(await bookShelves(t.db, 'reader', 'riyad-al-salihin')).toEqual({ want: true, favorite: false });
+    expect(await bookShelves(t.db, 'reader', 'kalila-wa-dimna')).toEqual({ want: false, favorite: false });
+  });
+});

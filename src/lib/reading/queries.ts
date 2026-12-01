@@ -60,6 +60,17 @@ export async function readableBookSlugs(db: Db): Promise<string[]> {
   return rows.map((r) => r.slug);
 }
 
+/** Card data of every readable book, by slug (for the guest «كمّل من حيث وقفت» card). */
+export async function readableBookCards(db: Db): Promise<Record<string, BookCardData & { pageCount: number }>> {
+  const rows = await db
+    .select({ ...cardFields, pageCount: books.pageCount })
+    .from(books)
+    .innerJoin(authors, eq(books.authorId, authors.id))
+    .innerJoin(sections, eq(books.sectionId, sections.id))
+    .where(and(isPublished, gt(books.pageCount, 0)));
+  return Object.fromEntries(rows.map((r) => [r.slug, r]));
+}
+
 /** The only place that knows where chapter text lives (Postgres now; R2 later if needed). */
 export async function chapterPages(db: Db, chapterId: number): Promise<string[]> {
   const [row] = await db.select({ pages: chapterTexts.pages }).from(chapterTexts).where(eq(chapterTexts.chapterId, chapterId));

@@ -2,7 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { db } from '@/lib/db/client';
 import { bookTag, LIBRARY_TAG } from '@/lib/library/cached';
-import { chapterPages, getReadableBook, locatePage, readableBookSlugs, type ReaderPage } from './queries';
+import { chapterPages, getReadableBook, locatePage, readableBookCards, readableBookSlugs, type ReaderPage } from './queries';
 
 /**
  * Cached reads for the reader. Texts change only when the admin republishes a book, so
@@ -21,6 +21,13 @@ export async function cachedReadableSlugs() {
   cacheLife('days');
   cacheTag(LIBRARY_TAG);
   return readableBookSlugs(db);
+}
+
+export async function cachedReadableCards() {
+  'use cache';
+  cacheLife('days');
+  cacheTag(LIBRARY_TAG);
+  return readableBookCards(db);
 }
 
 /** One DB read per chapter: every page of the chapter is then served from this entry. */

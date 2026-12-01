@@ -112,3 +112,14 @@ export async function toggleShelf(db: Db, userId: string, slug: string, shelf: '
   await db.insert(shelfItems).values({ userId, bookId: book.id, shelf }).onConflictDoNothing();
   return true;
 }
+
+/** Which of «أريد قراءته» and «المفضلة» hold this book for this reader. */
+export async function bookShelves(db: Db, userId: string, slug: string): Promise<{ want: boolean; favorite: boolean }> {
+  const rows = await db
+    .select({ shelf: shelfItems.shelf })
+    .from(shelfItems)
+    .innerJoin(books, eq(shelfItems.bookId, books.id))
+    .where(and(eq(shelfItems.userId, userId), eq(books.slug, slug)));
+  const has = new Set(rows.map((r) => r.shelf));
+  return { want: has.has('want'), favorite: has.has('favorite') };
+}

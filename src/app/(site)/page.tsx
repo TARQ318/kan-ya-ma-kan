@@ -3,10 +3,15 @@ import { Suspense } from 'react';
 import { BookGrid } from '@/components/books/BookGrid';
 import { IntroScene } from '@/components/home/IntroScene';
 import { ReadingChild } from '@/components/home/ReadingChild';
+import { GuestReadingCards } from '@/components/reading/GuestReadingCards';
+import { HomeReadingCards } from '@/components/reading/HomeReadingCards';
 import { getSession } from '@/lib/auth/session';
 import { SectionChips } from '@/components/site/SectionChips';
 import { cachedFeaturedBooks } from '@/lib/library/cached';
 import { SEARCH_MAX_LENGTH } from '@/lib/library/search';
+import { db } from '@/lib/db/client';
+import { cachedReadableCards } from '@/lib/reading/cached';
+import { getMyLibrary } from '@/lib/reading/library';
 
 export default function Home() {
   return (
@@ -14,6 +19,9 @@ export default function Home() {
       <IntroScene />
       <main className="flex-1">
         <Hero />
+        <Suspense fallback={null}>
+          <ReadingCards />
+        </Suspense>
         <NewArrivals />
         <section className="mx-auto mt-16 flex w-full max-w-6xl flex-col-reverse items-center gap-8 px-4 sm:px-6 md:flex-row md:items-end md:justify-between">
           <ReadingChild className="-mb-16 md:me-8" />
@@ -87,6 +95,14 @@ async function NewArrivals() {
       <BookGrid books={books} />
     </section>
   );
+}
+
+/** «كمّل من حيث وقفت» and the streak: from the account, or from this browser for guests. */
+async function ReadingCards() {
+  const session = await getSession();
+  if (!session) return <GuestReadingCards cards={await cachedReadableCards()} />;
+  const lib = await getMyLibrary(db, session.user.id, new Date());
+  return <HomeReadingCards book={lib.continueReading[0] ?? null} streak={lib.streak.current} today={lib.today} />;
 }
 
 /** Signed-out visitors only (spec §6: reading needs no account). */
