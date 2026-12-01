@@ -7,6 +7,7 @@ import { SourceBlock } from '@/components/books/SourceBlock';
 import { PageTurner } from '@/components/reader/PageTurner';
 import { ReaderControls } from '@/components/reader/ReaderControls';
 import { ReaderIsland } from '@/components/reader/ReaderIsland';
+import { getSession } from '@/lib/auth/session';
 import { cachedBook, cachedRelatedBooks } from '@/lib/library/cached';
 import { cachedReadableSlugs, cachedReaderPage } from '@/lib/reading/cached';
 import type { ReaderPage } from '@/lib/reading/queries';
@@ -121,9 +122,17 @@ async function Reader({ params }: { params: Params }) {
 
         {isLast && <EndOfBook data={data} />}
       </main>
-      <ReaderIsland slug={slug} page={page} pageCount={book.pageCount} />
+      {/* Its own boundary: the session stays out of the cached page text. */}
+      <Suspense fallback={null}>
+        <ReaderSession slug={slug} page={page} pageCount={book.pageCount} />
+      </Suspense>
     </>
   );
+}
+
+async function ReaderSession(props: { slug: string; page: number; pageCount: number }) {
+  const session = await getSession();
+  return <ReaderIsland {...props} signedIn={session !== null} />;
 }
 
 async function EndOfBook({ data }: { data: ReaderPage }) {

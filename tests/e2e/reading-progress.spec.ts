@@ -10,6 +10,8 @@ test('a page counts after 15 seconds; quick flips count nothing; /read/<slug> re
   await page.clock.install();
   await page.goto(read(1));
   await expect(page.getByRole('article')).toContainText('الصفحة 1،');
+  // The reader has started timing once it has saved its place.
+  await expect.poll(async () => (await local(page))?.books[READER_BOOK.slug]?.page).toBe(1);
 
   await page.clock.runFor(14_000);
   expect((await local(page))?.readTotal ?? 0).toBe(0);
