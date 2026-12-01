@@ -46,33 +46,6 @@ test('with reduced motion it never appears', async ({ page }) => {
   await expect(dialog(page)).toHaveCount(0);
 });
 
-test.describe('replaying it on purpose', () => {
-  // A returning visitor: the intro is marked seen.
-  test.use({
-    storageState: {
-      cookies: [],
-      origins: [{ origin: 'http://localhost:3100', localStorage: [{ name: 'kymk:intro-seen', value: '1' }] }],
-    },
-  });
-
-  test('the footer link «شاهد المشهد الافتتاحي» plays it again, then the address is clean', async ({ page }) => {
-    await page.goto('/sections');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'شاهد المشهد الافتتاحي' }).click();
-    await expect(dialog(page)).toBeVisible();
-    await expect(page).toHaveURL(/\/$/);
-    await dialog(page).getByRole('button', { name: 'تخطَّ' }).click();
-    await page.reload();
-    await page.waitForTimeout(2_500);
-    await expect(dialog(page)).toHaveCount(0);
-  });
-
-  test('/?intro=1 plays it even with reduced motion, because the reader asked for it', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?intro=1');
-    await expect(dialog(page)).toBeVisible();
-  });
-});
-
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 

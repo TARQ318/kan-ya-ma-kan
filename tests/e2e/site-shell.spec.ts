@@ -5,7 +5,7 @@ const nav = (page: import('@playwright/test').Page) => page.getByRole('navigatio
 test('signed-out visitors see browse links and account invitations', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  for (const name of ['الأقسام', 'البحث', 'سجّل دخولك', 'أنشئ حسابك']) {
+  for (const name of ['الرئيسية', 'الأقسام', 'البحث', 'سجّل دخولك', 'أنشئ حسابك']) {
     await expect(nav(page).getByRole('link', { name })).toBeVisible();
   }
   await expect(nav(page).getByRole('link', { name: 'مكتبتي' })).toHaveCount(0);
@@ -43,4 +43,15 @@ test('the footer names the library', async ({ page }) => {
   const footer = page.getByRole('contentinfo');
   await expect(footer).toContainText('كان يا ما كان');
   await expect(footer).toContainText('كتب مجانية من التراث العربي');
+});
+
+test('«الرئيسية» leads home and is marked as the current page only there', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/sections');
+  const home = nav(page).getByRole('link', { name: 'الرئيسية' });
+  await expect(home).not.toHaveAttribute('aria-current', 'page');
+  await expect(nav(page).getByRole('link', { name: 'الأقسام' })).toHaveAttribute('aria-current', 'page');
+  await home.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(nav(page).getByRole('link', { name: 'الرئيسية' })).toHaveAttribute('aria-current', 'page');
 });

@@ -5,9 +5,13 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
 const BROWSE = [
+  { href: '/', label: 'الرئيسية' },
   { href: '/sections', label: 'الأقسام' },
   { href: '/search', label: 'البحث' },
 ];
+
+/** «/» is current only on the homepage; other links also cover their sub-pages. */
+const isCurrent = (pathname: string, href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
 export const navLinkClass = 'rounded-md px-2 py-1 text-xl text-earth-soft hover:text-earth hover:underline underline-offset-8';
 
@@ -36,7 +40,7 @@ export function SiteNav({ account }: { account: ReactNode }) {
         className={`${open ? 'flex' : 'hidden'} absolute inset-x-0 top-full z-20 flex-col gap-2 border-b border-[#D9C29A] bg-sand-light px-4 py-4 shadow-md md:static md:flex md:flex-row md:items-center md:gap-5 md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
       >
         {BROWSE.map((l) => (
-          <Link key={l.href} href={l.href} className={navLinkClass} aria-current={pathname.startsWith(l.href) ? 'page' : undefined}>
+          <Link key={l.href} href={l.href} className={navLinkClass} aria-current={isCurrent(pathname, l.href) ? 'page' : undefined}>
             {l.label}
           </Link>
         ))}
