@@ -12,6 +12,7 @@ import {
   type BookDetail,
   type Section,
 } from './queries';
+import { searchBooks } from './search';
 
 /**
  * Cached reads for public pages, so they stay prerendered (spec §11).
@@ -57,6 +58,14 @@ export async function cachedRelatedBooks(book: Pick<BookDetail, 'id' | 'sectionI
   cacheLife('hours');
   cacheTag(LIBRARY_TAG, bookTag(book.slug), sectionTag(book.sectionSlug));
   return relatedBooks(db, book);
+}
+
+/** Keyed by the normalised query, so «مقدمة» and «مقدمه» share one entry. */
+export async function cachedSearch(normalizedQuery: string) {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(LIBRARY_TAG);
+  return searchBooks(db, normalizedQuery);
 }
 
 export async function cachedBookSlugs() {

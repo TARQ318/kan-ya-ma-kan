@@ -52,7 +52,7 @@ export type BookDetail = BookCardData & {
 
 export type SectionPage = { books: BookCardData[]; page: number; pages: number };
 
-const isPublished = eq(books.status, 'published');
+export const isPublished = eq(books.status, 'published');
 const newestFirst = [desc(books.publishedAt), desc(books.id)] as const;
 
 const sectionFields = {
@@ -75,7 +75,8 @@ function selectSections(db: Db) {
     .groupBy(sections.id);
 }
 
-const cardFields = {
+/** The columns of a BookCardData (shared with search.ts). */
+export const cardFields = {
   slug: books.slug,
   title: books.title,
   authorName: authors.name,
@@ -84,6 +85,7 @@ const cardFields = {
   coverColor: sections.coverColor,
 };
 
+/** Book cards: book + author + section. */
 function selectCards(db: Db) {
   return db
     .select(cardFields)

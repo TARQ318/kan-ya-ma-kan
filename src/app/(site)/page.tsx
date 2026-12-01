@@ -4,7 +4,9 @@ import { BookGrid } from '@/components/books/BookGrid';
 import { IntroScene } from '@/components/home/IntroScene';
 import { ReadingChild } from '@/components/home/ReadingChild';
 import { getSession } from '@/lib/auth/session';
-import { cachedFeaturedBooks, cachedSections } from '@/lib/library/cached';
+import { SectionChips } from '@/components/site/SectionChips';
+import { cachedFeaturedBooks } from '@/lib/library/cached';
+import { SEARCH_MAX_LENGTH } from '@/lib/library/search';
 
 export default function Home() {
   return (
@@ -24,8 +26,7 @@ export default function Home() {
   );
 }
 
-async function Hero() {
-  const sections = await cachedSections();
+function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div
@@ -54,7 +55,7 @@ async function Hero() {
             id="home-search"
             name="q"
             type="search"
-            maxLength={100}
+            maxLength={SEARCH_MAX_LENGTH}
             placeholder="ابحث عن حكاية أو كتاب أو مؤلف"
             className="min-w-0 flex-1 bg-transparent px-4 py-3 text-xl placeholder:text-[#7A6248] focus:outline-none"
           />
@@ -63,21 +64,9 @@ async function Hero() {
           </button>
         </form>
 
-        <nav aria-label="أقسام المكتبة" className="mt-6 motion-safe:animate-rise" style={{ animationDelay: '360ms' }}>
-          <ul className="flex flex-wrap gap-2">
-            {sections.map((s) => (
-              <li key={s.slug}>
-                <Link
-                  href={`/sections/${s.slug}`}
-                  className="flex items-center gap-2 rounded-full border border-[#C9A877] bg-sand-light/60 px-4 py-1.5 text-lg hover:border-ochre hover:bg-sand-light"
-                >
-                  <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: s.coverColor }} />
-                  {s.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="mt-6 motion-safe:animate-rise" style={{ animationDelay: '360ms' }}>
+          <SectionChips />
+        </div>
       </div>
     </section>
   );
