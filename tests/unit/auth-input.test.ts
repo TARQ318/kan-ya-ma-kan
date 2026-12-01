@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { safeNext, signUpSchema, signInSchema, newPasswordSchema } from '@/lib/auth/input';
+import { guestDestination, safeNext, signUpSchema, signInSchema, newPasswordSchema } from '@/lib/auth/input';
 import { errorMessageFor } from '@/lib/auth/messages';
 
 describe('safeNext', () => {
@@ -61,5 +61,22 @@ describe('errorMessageFor', () => {
   });
   test('maps BOT_DETECTED', () => {
     expect(errorMessageFor({ status: 403, code: 'BOT_DETECTED' })).toBe('تعذّر التحقق، حدّث الصفحة وجرّب مرة ثانية');
+  });
+});
+
+describe('guestDestination («تابع كزائر»)', () => {
+  test.each([
+    [null, '/sections'],
+    ['/books/kalila-wa-dimna', '/books/kalila-wa-dimna'],
+    ['/sections/epics?page=2', '/sections/epics?page=2'],
+    ['/my', '/sections'],
+    ['/my/shelves', '/sections'],
+    ['/admin', '/sections'],
+    ['/auth/sign-up', '/sections'],
+    ['https://evil.example.com', '/sections'],
+    ['//evil.example.com', '/sections'],
+    [String.raw`/\evil.example.com`, '/sections'], // a real backslash: browsers read /\ as //
+  ])('%j → %s', (next, expected) => {
+    expect(guestDestination(next)).toBe(expected);
   });
 });
