@@ -18,7 +18,7 @@ test('the home page runs with the CSP and no violations', async ({ page }) => {
     if (msg.type() === 'error' && /Content Security Policy/i.test(msg.text())) violations.push(msg.text());
   });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('كان يا ما كان');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('لكل كتابٍ حكاية');
   await page.waitForLoadState('networkidle');
   expect(violations).toEqual([]);
 });

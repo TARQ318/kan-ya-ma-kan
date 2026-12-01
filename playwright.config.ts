@@ -20,6 +20,12 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
+    // Start every test as a returning visitor, so the first-visit intro doesn't cover the page.
+    // tests/e2e/intro.spec.ts clears this to test the intro itself.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: 'kymk:intro-seen', value: '1' }] }],
+    },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

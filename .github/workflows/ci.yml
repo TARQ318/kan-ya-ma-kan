@@ -63,6 +63,10 @@ jobs:
       - name: Apply migrations
         run: npm run db:migrate
 
+      # Public pages are prerendered from the library at build time, so it must not be empty.
+      - name: Seed the sample library
+        run: npx tsx scripts/seed.ts
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
