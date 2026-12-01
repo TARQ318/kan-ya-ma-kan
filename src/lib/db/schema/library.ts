@@ -2,6 +2,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -89,10 +90,19 @@ export const chapters = pgTable(
     title: text('title').notNull(),
     firstPage: integer('first_page').notNull(),
     lastPage: integer('last_page').notNull(),
-    textKey: text('text_key').notNull(),
+    /** External text location (e.g. R2). Null: the text is in `chapter_texts` (phase 3 decision). */
+    textKey: text('text_key'),
   },
   (t) => [unique('chapters_book_position_uq').on(t.bookId, t.position)],
 );
+
+/** A chapter's text, already split into fixed ~250-word pages. */
+export const chapterTexts = pgTable('chapter_texts', {
+  chapterId: integer('chapter_id')
+    .primaryKey()
+    .references(() => chapters.id, { onDelete: 'cascade' }),
+  pages: jsonb('pages').$type<string[]>().notNull(),
+});
 
 export const bookSearch = pgTable(
   'book_search',
