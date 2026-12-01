@@ -4,10 +4,10 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { BookCover } from '@/components/books/BookCover';
 import { BookGrid } from '@/components/books/BookGrid';
+import { SourceBlock } from '@/components/books/SourceBlock';
 import { Breadcrumbs } from '@/components/site/Breadcrumbs';
 import { cachedBook, cachedBookSlugs, cachedRelatedBooks } from '@/lib/library/cached';
 import { deathLabel, jsonLd } from '@/lib/library/format';
-import type { BookDetail } from '@/lib/library/queries';
 
 export async function generateStaticParams() {
   return (await cachedBookSlugs()).map((slug) => ({ slug }));
@@ -86,7 +86,16 @@ async function BookContent({ params }: Pick<PageProps<'/books/[slug]'>, 'params'
           </p>
           <p className="mt-5 max-w-[40em] text-xl leading-loose">{book.description}</p>
 
-          <ReadSoon />
+          {book.pageCount > 0 ? (
+            <Link
+              href={`/read/${book.slug}`}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-ochre px-7 py-2.5 text-xl font-bold text-[#FFF6E6] hover:bg-[#7E4524]"
+            >
+              اقرأ الآن
+            </Link>
+          ) : (
+            <ReadSoon />
+          )}
 
           <SourceBlock book={book} />
 
@@ -147,43 +156,5 @@ function ReadSoon() {
         نجهّز نص هذا الكتاب، وتقدر تقرأه هنا كاملًا قريبًا.
       </p>
     </div>
-  );
-}
-
-/** Spec §5: every book shows its source, link and licence. */
-function SourceBlock({ book }: { book: BookDetail }) {
-  const pending = !book.sourceUrl;
-  return (
-    <section aria-labelledby="source" className="mt-8 rounded-2xl border border-[#D9C29A] p-5">
-      <h2 id="source" className="text-xl font-bold">
-        المصدر والرخصة
-      </h2>
-      {pending ? (
-        <p className="mt-2 text-lg leading-relaxed text-earth-soft">
-          قريبًا. نضيف النص الكامل من مصدر مفتوح، ونذكر هنا المصدر ورابطه ورخصته.
-        </p>
-      ) : (
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-lg">
-          <dt className="text-earth-soft">المصدر</dt>
-          <dd>
-            <a href={book.sourceUrl!} rel="noopener noreferrer" target="_blank" className="text-ochre-ink underline underline-offset-4">
-              {book.sourceName}
-            </a>
-          </dd>
-          {book.license && (
-            <>
-              <dt className="text-earth-soft">الرخصة</dt>
-              <dd>{book.license}</dd>
-            </>
-          )}
-          {book.attributionText && (
-            <>
-              <dt className="text-earth-soft">النسبة</dt>
-              <dd>{book.attributionText}</dd>
-            </>
-          )}
-        </dl>
-      )}
-    </section>
   );
 }

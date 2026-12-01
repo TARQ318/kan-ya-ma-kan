@@ -2,9 +2,13 @@ import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { Client } from 'pg';
 import { insertDraftBook } from './helpers/draft-book';
+import { insertReaderBook } from './helpers/reader-book';
 import { EMAIL_FILE } from './helpers/mailbox';
 
-/** Each run starts with an empty mailbox, and a draft book exists to prove drafts never leak. */
+/**
+ * Each run starts with an empty mailbox. A draft book exists to prove drafts never leak,
+ * and a readable book exists for the reader tests.
+ */
 export default async function globalSetup() {
   await rm(EMAIL_FILE, { force: true });
 
@@ -14,6 +18,7 @@ export default async function globalSetup() {
   await client.connect();
   try {
     await insertDraftBook(client);
+    await insertReaderBook(client);
   } finally {
     await client.end();
   }

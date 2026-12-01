@@ -13,6 +13,8 @@ const PAGES = [
   '/search',
   '/auth/sign-in',
   '/auth/sign-up',
+  '/read/e2e-reader-book/1',
+  '/read/e2e-reader-book/12',
 ];
 
 for (const path of PAGES) {
