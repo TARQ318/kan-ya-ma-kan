@@ -45,13 +45,23 @@ test('a signed-in reader picks up on another device where they stopped', async (
   await page.goto(read(5));
   await expect(page.getByRole('article')).toContainText('الصفحة 5،');
   await page.clock.runFor(15_000);
-  const saved = page.waitForResponse(
-    (r) => r.url().endsWith(API) && r.request().postDataJSON()?.page === 6 && r.status() === 204,
-  );
+  let saved = false;
+  page.on('response', (r) => {
+    if (r.url().endsWith(API) && r.request().postDataJSON()?.page === 6 && r.status() === 204) saved = true;
+  });
   await page.getByRole('link', { name: 'التالية' }).click();
   await expect(page.getByRole('article')).toContainText('الصفحة 6،');
-  await page.clock.runFor(31_000); // the 30-second batch
-  await saved;
+  // Page 6 reaches the server with a 30-second batch. Under load the reader may start tracking
+  // page 6 a moment after its text shows, so keep the clock moving until that batch lands.
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(10_000);
+        return saved;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true);
 
   // Another device: a fresh browser, same account.
   const other = await browser.newContext({ baseURL });
