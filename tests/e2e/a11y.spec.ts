@@ -87,3 +87,17 @@ test('«مكتبتي» and the shelf buttons, signed in, have no serious problem
   serious = await seriousProblems(page);
   expect(serious, serious.join('\n')).toEqual([]);
 });
+
+test('«الإعدادات» and the delete dialog, signed in, have no serious problems', async ({ page, createVerifiedAccount }) => {
+  test.slow();
+  await signIn(page, await createVerifiedAccount());
+  await page.goto('/my/settings');
+  await expect(page.getByRole('region', { name: 'معلوماتي' })).toBeVisible();
+  let serious = await seriousProblems(page);
+  expect(serious, serious.join('\n')).toEqual([]);
+
+  await page.getByRole('button', { name: 'احذف حسابي' }).click();
+  await expect(page.getByRole('dialog', { name: 'متأكد تبي تحذف حسابك؟' })).toBeVisible();
+  serious = await seriousProblems(page);
+  expect(serious, serious.join('\n')).toEqual([]);
+});

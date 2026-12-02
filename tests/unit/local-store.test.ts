@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { addLocalRead, loadLocal, LOCAL_PROGRESS_KEY, markImported, setLocalPosition } from '@/lib/reading/local-store';
+import { addLocalRead, clearLocal, loadLocal, LOCAL_PROGRESS_KEY, markImported, setLocalPosition } from '@/lib/reading/local-store';
 
 const EMPTY = { v: 1, books: {}, days: {}, readTotal: 0 };
 
@@ -41,6 +41,23 @@ describe('guest progress in localStorage', () => {
     const local = loadLocal();
     expect(local.days).toEqual({ '2026-12-01': 1, '2026-12-02': 2 });
     expect(local.readTotal).toBe(3);
+  });
+
+  test('clearLocal forgets everything this browser read (after deleting the account)', () => {
+    setLocalPosition('hayy', 3, 40, new Date());
+    addLocalRead(new Date());
+    clearLocal();
+    expect(localStorage.getItem(LOCAL_PROGRESS_KEY)).toBeNull();
+    expect(loadLocal()).toEqual(EMPTY);
+  });
+
+  test('clearLocal does not throw when storage is blocked', () => {
+    vi.stubGlobal('localStorage', {
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    });
+    expect(() => clearLocal()).not.toThrow();
   });
 
   test('markImported records the account the progress went to', () => {

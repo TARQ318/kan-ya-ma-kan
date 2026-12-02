@@ -57,6 +57,15 @@ export function addLocalRead(now: Date) {
   });
 }
 
+/** After the account is deleted, nothing it read stays behind in this browser. */
+export function clearLocal() {
+  try {
+    localStorage.removeItem(LOCAL_PROGRESS_KEY);
+  } catch {
+    // Blocked storage held nothing to clear.
+  }
+}
+
 export function markImported(userId: string) {
   update((data) => {
     data.importedFor = userId;
