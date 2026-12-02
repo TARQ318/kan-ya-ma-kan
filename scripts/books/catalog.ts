@@ -139,7 +139,23 @@ export const CATALOG: CatalogBook[] = [
     approved: false,
     author: known('al-nawawi'),
     // The Wikisource page adds an unsigned commentary after each hadith; only al-Nawawi's text is kept.
-    source: { kind: 'page', title: 'الأربعون النووية', split: 3, cutAt: 'شرح وفوائد الحديث' },
+    // Checked hadith by hadith against sunnah.com/nawawi40 (docs/books/hadith-check.md).
+    source: {
+      kind: 'page',
+      title: 'الأربعون النووية',
+      split: 3,
+      cutAt: 'شرح وفوائد الحديث',
+      fixes: [
+        { find: 'تركه مالا يعنيه', replace: 'تركه ما لا يعنيه', why: '12: «مالا» تُقرأ «مالًا»' },
+        { find: '"لا تغضب". (رواه البخاري ومسلم)', replace: '"لا تغضب". (رواه البخاري)', why: '16: الحديث في البخاري وحده' },
+        { find: 'شيئاً أدخل الجنة؟', replace: 'شيئاً، أأدخل الجنة؟', why: '22: سؤال «أأدخل الجنة؟»' },
+        { find: 'أو تملأ بين السماء', replace: 'أو تملأ ما بين السماء', why: '23: سقطت «ما»' },
+        { find: 'النواس بن سمعان رضي الله عنهما', replace: 'النواس بن سمعان رضي الله عنه', why: '27: صحابي واحد' },
+        { find: 'فإن كل بدعة ضلالة، وكل ضلالة في النار"', replace: 'فإن كل بدعة ضلالة"', why: '28: «وكل ضلالة في النار» ليست في رواية أبي داود والترمذي' },
+        { find: 'فلاتضيعوها', replace: 'فلا تضيعوها', why: '30: كلمتان ملتصقتان' },
+        { find: 'إلى سبعمائة ضعف،', replace: 'إلى سبعمائة ضعف إلى أضعاف كثيرة،', why: '37: سقطت «إلى أضعاف كثيرة»' },
+      ],
+    },
   },
   {
     slug: 'sayd-al-khatir',
