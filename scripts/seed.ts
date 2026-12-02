@@ -10,7 +10,7 @@ import { searchTextFor } from '@/lib/library/search-text';
  */
 
 type SectionSeed = { slug: string; name: string; rule: string; description: string; coverColor: string };
-type AuthorSeed = { slug: string; name: string; deathYearHijri: number | null; deathYearGregorian: number | null; bio: string };
+export type AuthorSeed = { slug: string; name: string; deathYearHijri: number | null; deathYearGregorian: number | null; bio: string };
 type BookSeed = { slug: string; title: string; author: string; section: string; description: string };
 
 const SECTIONS: SectionSeed[] = [
@@ -72,7 +72,7 @@ const SECTIONS: SectionSeed[] = [
   },
 ];
 
-const AUTHORS: AuthorSeed[] = [
+export const AUTHORS: AuthorSeed[] = [
   { slug: 'ibn-hisham', name: 'ابن هشام', deathYearHijri: 213, deathYearGregorian: 828, bio: 'عبد الملك بن هشام، هذّب سيرة ابن إسحاق ورواها، فصارت أشهر كتب السيرة.' },
   { slug: 'al-tirmidhi', name: 'الترمذي', deathYearHijri: 279, deathYearGregorian: 892, bio: 'محمد بن عيسى الترمذي، محدّث من ترمذ، صاحب «الجامع» و«الشمائل».' },
   { slug: 'al-nawawi', name: 'النووي', deathYearHijri: 676, deathYearGregorian: 1277, bio: 'يحيى بن شرف النووي، عالم دمشقي اشتهرت كتبه بالوضوح والقرب من الناس.' },

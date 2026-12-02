@@ -43,6 +43,8 @@ function tidy(text: string): string {
     .replace(/\[\d+\]/g, '')
     .replace(/\(ص\s*\d+\)/g, '')
     .replace(/={2,}/g, '')
+    .replace(/[←→]/g, ' ')
+    .replace(/ـ/g, '') // kashida: print stretching, not text
     .split(/\s+/)
     .filter((word) => !NOISE.test(word))
     .join(' ')
@@ -64,8 +66,24 @@ function withoutWikiSections(blocks: Block[]): Block[] {
 const isElement = (node: Node): node is HTMLElement => node.nodeType === NodeType.ELEMENT_NODE;
 const hasBlockChild = (el: HTMLElement) => el.childNodes.some((c) => isElement(c) && BLOCK_TAGS.has(c.tagName));
 
+/**
+ * Older Wikisource poems are a table of two short cells per row (first half | second half).
+ * Such a table becomes verse divs before tables are dropped; any other table is not text.
+ */
+function versesFromPoemTables(root: HTMLElement) {
+  for (const table of root.querySelectorAll('table')) {
+    const rows = table.querySelectorAll('tr').map((tr) => tr.querySelectorAll('td').map((td) => tidy(td.text)));
+    const filled = rows.filter((cells) => cells.some(Boolean));
+    const isPoem = filled.length > 0 && filled.every((cells) => cells.length === 2 && cells.every((c) => c && c.split(' ').length <= 15));
+    if (!isPoem) continue;
+    const verses = filled.map(([first, second]) => `<div class="abyat-sdr">${first}</div><div class="abyat-ajz">${second}</div>`);
+    table.replaceWith(`<div>${verses.join('')}</div>`);
+  }
+}
+
 export function htmlToBlocks(html: string): Block[] {
   const root = parse(html);
+  versesFromPoemTables(root);
   for (const el of root.querySelectorAll(DROP)) el.remove();
 
   const blocks: Block[] = [];
@@ -136,13 +154,16 @@ export function splitByHeadings(blocks: Block[], level: 2 | 3, introTitle: strin
   return out;
 }
 
+/** «[العنكبوت: 26]», «[الذاريات: 35- 36]»: a Qur'an reference belongs to the text. */
+const QURAN_REFERENCE = /\[\s*[؀-ۿ ]+:\s*\d+(\s*-\s*\d+)?\s*\]/g;
+
 /** Warnings for the import report: what a person should look at before approving a book. */
 export function checkChapters(chapters: ChapterInput[]): string[] {
   const warnings: string[] = [];
   for (const { title, text } of chapters) {
     const words = wordCount(text);
     if (words < 30) warnings.push(`«${title}»: أقل من 30 كلمة (${words})`);
-    if (/[[\]]/.test(text)) warnings.push(`«${title}»: فيه أقواس مربعة`);
+    if (/[[\]]/.test(text.replace(QURAN_REFERENCE, ''))) warnings.push(`«${title}»: فيه أقواس مربعة`);
     const letters = text.replace(/\s/g, '').length;
     if (letters && (text.match(/[A-Za-z]/g)?.length ?? 0) / letters > 0.02) warnings.push(`«${title}»: فيه حروف لاتينية كثيرة`);
   }

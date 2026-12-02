@@ -64,6 +64,27 @@ describe('htmlToBlocks', () => {
     expect(htmlToBlocks(html).map((b) => b.text)).toEqual(['المقدمة', 'نص', 'واليوم الذي تاب فيه', 'تم']);
   });
 
+  test('a poem laid out as a two-column table becomes verses; other tables still go', () => {
+    const poem = `<table width="450px"><tbody>
+      <tr><td>هل غادر الشعراء من متردم</td><td>أم هل عرفت الدار بعد توهم\n</td></tr>
+      <tr><td>يا دار عبلة بالجواء تكلمي</td><td>و عمي صباحاً دار عبلة و اسلمي</td></tr>
+      </tbody></table>`;
+    const infobox = '<table><tr><th>المؤلف</th></tr><tr><td>عنترة</td><td>العصر الجاهلي</td><td>شاعر</td></tr></table>';
+    expect(htmlToBlocks(wrap(poem + infobox))).toEqual([
+      { kind: 'verse', text: 'هل غادر الشعراء من متردم … أم هل عرفت الدار بعد توهم' },
+      { kind: 'verse', text: 'يا دار عبلة بالجواء تكلمي … و عمي صباحاً دار عبلة و اسلمي' },
+    ]);
+  });
+
+  test('drops the kashida (ـ) used to stretch words for print', () => {
+    const html = wrap('<div class="abyat-sdr">عـفـتِ الـديـارُ</div><div class="abyat-ajz">بـمـنًـى</div>');
+    expect(htmlToBlocks(html)).toEqual([{ kind: 'verse', text: 'عفتِ الديارُ … بمنًى' }]);
+  });
+
+  test('drops the navigation arrows left from the page footer', () => {
+    expect(htmlToBlocks(wrap('<p>←وفي أيام عمر بن عبد العزيز →</p>'))).toEqual([{ kind: 'para', text: 'وفي أيام عمر بن عبد العزيز' }]);
+  });
+
   test('headings carry their level and lose the edit link', () => {
     const html = wrap(`<div class="mw-heading mw-heading2"><h2 id="x">باب الأسد والثور</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a>عدل</a><span class="mw-editsection-bracket">]</span></span></div>
       <h3>فصل</h3><p>نص</p>`);
@@ -125,6 +146,8 @@ describe('checkChapters', () => {
   test('warns about a chapter under 30 words, leftover brackets and Latin letters above 2%', () => {
     expect(checkChapters([{ title: 'قصير', text: words(10) }])).toEqual(['«قصير»: أقل من 30 كلمة (10)']);
     expect(checkChapters([{ title: 'أقواس', text: `${words(40)} [3]` }])).toEqual(['«أقواس»: فيه أقواس مربعة']);
+    // A Qur'an reference is part of the text, not a leftover.
+    expect(checkChapters([{ title: 'آية', text: `${words(40)} [العنكبوت: 26] [الذاريات: 35- 36]` }])).toEqual([]);
     expect(checkChapters([{ title: 'لاتيني', text: `${words(40)} Wikisource edition notes` }])).toEqual([
       '«لاتيني»: فيه حروف لاتينية كثيرة',
     ]);

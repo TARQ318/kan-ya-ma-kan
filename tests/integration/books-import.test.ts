@@ -146,6 +146,27 @@ describe('buildChapters', () => {
     expect(built.chapters.map((c) => c.title)).toEqual(['أيام العرب: القسم الأول']);
   });
 
+  test('a page that opens by repeating its own title (with diacritics) does not repeat it in the chapter', async () => {
+    const ws = fakeWs(
+      { 'سيرة ابن هشام/المجلد الأول/ربيعة بن نصر وشق': `<p>رَبِيعَةُ بْنُ نَصْرٍ وَشِقٌّ</p>${para(40)}` },
+      { 'سيرة ابن هشام/المجلد الأول': ['سيرة ابن هشام/المجلد الأول/ربيعة بن نصر وشق'] },
+    );
+    const built = await buildChapters({ kind: 'index', title: 'سيرة ابن هشام/المجلد الأول' }, ws);
+    expect(built.chapters).toEqual([{ title: 'ربيعة بن نصر وشق', text: Array(40).fill('كلمة').join(' ') }]);
+  });
+
+  test('cutAt keeps each chapter up to a later commentary that starts with the marker', async () => {
+    const ws = fakeWs({
+      'الأربعون النووية': `<h3>الحديث الأول</h3><p>إنما الأعمال بالنيات</p><p>شرح وفوائد الحديث</p><p>شرح حديث</p>
+        <h3>الحديث الثاني</h3><p>بينما نحن جلوس</p><p>شرح وفوائد الحديث: فائدة</p><p>شرح آخر</p>`,
+    });
+    const built = await buildChapters({ kind: 'page', title: 'الأربعون النووية', split: 3, cutAt: 'شرح وفوائد الحديث' }, ws);
+    expect(built.chapters).toEqual([
+      { title: 'الحديث الأول', text: 'إنما الأعمال بالنيات' },
+      { title: 'الحديث الثاني', text: 'بينما نحن جلوس' },
+    ]);
+  });
+
   test('an index with no pages of the book fails', async () => {
     await expect(buildChapters({ kind: 'index', title: 'المعلقات' }, fakeWs({}, { المعلقات: [] }))).rejects.toThrow(
       '«المعلقات»: الفهرس ما فيه روابط لصفحات الكتاب',
@@ -180,6 +201,15 @@ describe('buildChapters', () => {
       'مجلد من إعداد «كان يا ما كان»، جُمعت نصوصه كما هي من ويكي مصدر: «العقد الفريد» لابن عبد ربه، «المعلقات».',
     );
     expect((await bookRow('volume')).sourceUrl).toBe(pageUrl('العقد الفريد/الجزء الخامس'));
+  });
+
+  test('a volume piece does not repeat its own title at the top', async () => {
+    const ws = fakeWs({ 'معلقة زهير بن أبي سلمى': '<p>معلقة زهير بن أبي سلمى</p><div class="abyat-sdr">أمن أم أوفى</div><div class="abyat-ajz">دمنة لم تكلم</div>' });
+    const built = await buildChapters(
+      { kind: 'volume', pieces: [{ title: 'معلقة زهير بن أبي سلمى', page: 'معلقة زهير بن أبي سلمى', work: '«معلقة زهير بن أبي سلمى»' }] },
+      ws,
+    );
+    expect(built.chapters[0].text).toBe('أمن أم أوفى … دمنة لم تكلم\n\nالمصدر: «معلقة زهير بن أبي سلمى»، من ويكي مصدر.');
   });
 
   test('a volume piece whose heading is not on its page fails, naming the piece', async () => {

@@ -44,3 +44,5 @@ yarn-error.log*
 
 # Wikisource pages fetched by scripts/books (re-downloadable)
 .cache/
+# Throwaway exploration scripts for the book import
+scripts/books/_*.mts
