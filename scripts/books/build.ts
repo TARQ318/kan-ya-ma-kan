@@ -24,10 +24,10 @@ function section(blocks: Block[], heading: string): Block[] | null {
   return blocks.slice(at + 1, end < 0 ? undefined : end);
 }
 
-async function pageChapters(ws: Wikisource, title: string, split?: 2 | 3) {
+async function pageChapters(ws: Wikisource, title: string, split?: 2 | 3, name?: string) {
   const page = await ws.page(title);
   const blocks = htmlToBlocks(page.html);
-  const name = lastPart(page.title);
+  name ??= lastPart(page.title);
   return split ? splitByHeadings(blocks, split, name) : [wholePage(name, blocks)];
 }
 
@@ -46,6 +46,9 @@ export async function buildChapters(source: Source, ws: Wikisource): Promise<Bui
     if (!links.length) throw new Error(`«${source.title}»: الفهرس ما فيه روابط لصفحات الكتاب`);
     for (const link of links) chapters.push(...(await pageChapters(ws, link, source.split)));
     sources = [{ title: source.title, url: pageUrl(source.title) }];
+  } else if (source.kind === 'parts') {
+    for (const part of source.parts) chapters.push(...(await pageChapters(ws, part.page, part.split, part.title)));
+    sources = [{ title: source.title, url: pageUrl(source.title) }];
   } else {
     for (const piece of source.pieces) {
       const page = await ws.page(piece.page);
@@ -62,7 +65,7 @@ export async function buildChapters(source: Source, ws: Wikisource): Promise<Bui
     }
   }
 
-  chapters = chapters.filter((c) => hasWords(c.text));
+  chapters = chapters.filter((c) => hasWords(c.text)).map((c) => ({ ...c, title: source.rename?.[c.title] ?? c.title }));
   if (!chapters.length) throw new Error('ما لقينا نص في المصدر');
   return { chapters, sources, warnings: checkChapters(chapters) };
 }

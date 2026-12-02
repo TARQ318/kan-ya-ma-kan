@@ -117,6 +117,35 @@ describe('buildChapters', () => {
     expect(built.warnings).toEqual([]);
   });
 
+  test('a book in parts: each part is a chapter (or split at its headings), in the order given, with renames applied', async () => {
+    const ws = fakeWs({
+      'الزير سالم/الجزء الأول': para(40, 'أول'),
+      'الزير سالم/الجزء الثاني': para(40, 'ثان'),
+      'الزير سالم': `<h2>الجزاء الرابع</h2>${para(40, 'رابع')}<h2>الجزء الخامس</h2>${para(40, 'خامس')}`,
+    });
+    const built = await buildChapters(
+      {
+        kind: 'parts',
+        title: 'الزير سالم',
+        parts: [{ page: 'الزير سالم/الجزء الأول' }, { page: 'الزير سالم/الجزء الثاني' }, { page: 'الزير سالم', split: 2 }],
+        rename: { 'الجزاء الرابع': 'الجزء الرابع' },
+      },
+      ws,
+    );
+    expect(built.chapters.map((c) => c.title)).toEqual(['الجزء الأول', 'الجزء الثاني', 'الجزء الرابع', 'الجزء الخامس']);
+    expect(built.chapters[2].text).toBe(Array(40).fill('رابع').join(' '));
+    expect(built.sources).toEqual([{ title: 'الزير سالم', url: pageUrl('الزير سالم') }]);
+  });
+
+  test('a part can carry its own title', async () => {
+    const ws = fakeWs({ 'العقد الفريد/الجزء الرابع/15': para(40) });
+    const built = await buildChapters(
+      { kind: 'parts', title: 'العقد الفريد', parts: [{ page: 'العقد الفريد/الجزء الرابع/15', title: 'أيام العرب: القسم الأول' }] },
+      ws,
+    );
+    expect(built.chapters.map((c) => c.title)).toEqual(['أيام العرب: القسم الأول']);
+  });
+
   test('an index with no pages of the book fails', async () => {
     await expect(buildChapters({ kind: 'index', title: 'المعلقات' }, fakeWs({}, { المعلقات: [] }))).rejects.toThrow(
       '«المعلقات»: الفهرس ما فيه روابط لصفحات الكتاب',

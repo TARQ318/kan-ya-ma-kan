@@ -16,13 +16,19 @@ export type SectionSlug =
   | 'travels'
   | 'science-thought';
 
-export type Source =
+export type Source = (
   /** One page; chapters start at headings of `split` or above (no `split`: the page is one chapter). */
   | { kind: 'page'; title: string; split?: 2 | 3 }
   /** An index page: each page of the book it links to is a chapter (or several, with `split`). */
   | { kind: 'index'; title: string; split?: 2 | 3 }
+  /** A book laid out unevenly: these pages in this order, each a chapter (or several, with `split`). */
+  | { kind: 'parts'; title: string; parts: { page: string; title?: string; split?: 2 | 3 }[] }
   /** Our own volume (مجلد): complete pieces, kept as written, each a chapter that ends with its source. */
-  | { kind: 'volume'; pieces: { title: string; page: string; heading?: string; work: string }[] };
+  | { kind: 'volume'; pieces: { title: string; page: string; heading?: string; work: string }[] }
+) & {
+  /** Chapter titles to correct (a typo in the source, or a page named «الصفحة الأولى»). */
+  rename?: Record<string, string>;
+};
 
 export type CatalogBook = {
   slug: string;

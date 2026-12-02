@@ -17,7 +17,21 @@ const HEADING_LEVEL: Record<string, 2 | 3 | 4> = { H2: 2, H3: 3, H4: 4, H5: 4, H
 const VERSE_JOIN = ' … ';
 
 /** Sections that are the wiki's, not the author's. */
-const WIKI_SECTIONS = new Set(['وصلات خارجية', 'انظر أيضا', 'انظر أيضًا', 'مراجع', 'المراجع', 'هوامش', 'الهوامش']);
+const WIKI_SECTIONS = new Set([
+  'وصلات خارجية',
+  'انظر أيضا',
+  'انظر أيضًا',
+  'مراجع',
+  'المراجع',
+  'هوامش',
+  'الهوامش',
+  'فهرس',
+  'الفهرس',
+  'فهرست',
+  'طبعات',
+  'الأجزاء',
+  'الاجزاء',
+]);
 /** A word with Latin letters or stray symbols and no Arabic letter: scanning noise in an Arabic book. */
 const NOISE = /^[^؀-ۿ]*[A-Za-z~^*À-ɏ][^؀-ۿ]*$/;
 
@@ -28,6 +42,7 @@ function tidy(text: string): string {
     .replace(/ /g, ' ')
     .replace(/\[\d+\]/g, '')
     .replace(/\(ص\s*\d+\)/g, '')
+    .replace(/={2,}/g, '')
     .split(/\s+/)
     .filter((word) => !NOISE.test(word))
     .join(' ')
@@ -60,7 +75,13 @@ export function htmlToBlocks(html: string): Block[] {
     if (block.text) blocks.push(block);
   };
   const paragraphs = (el: HTMLElement) => {
-    for (const piece of el.innerHTML.split(/<br\s*\/?>/i)) push({ kind: 'para', text: tidy(parse(piece).text) });
+    for (const piece of el.innerHTML.split(/<br\s*\/?>/i)) {
+      const line = parse(piece);
+      const text = tidy(line.text);
+      const links = line.querySelectorAll('a[href^="/wiki/"]');
+      if (links.length === 1 && tidy(links[0].text) === text) continue; // a line that is only a link: navigation
+      push({ kind: 'para', text });
+    }
   };
 
   const walk = (node: Node) => {

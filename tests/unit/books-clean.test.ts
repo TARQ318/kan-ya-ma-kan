@@ -51,6 +51,19 @@ describe('htmlToBlocks', () => {
     expect(htmlToBlocks(html).map((b) => b.text)).toEqual(['الجزء الأخير', 'نص', 'خاتمة', 'تم']);
   });
 
+  test('drops lines that are only a link to another wiki page (the book’s own navigation)', () => {
+    const html = wrap(`<p><a href="/wiki/x" title="الزير سالم/الجزء الأول">الزير سالم/الجزء الأول</a><br>
+      <a href="/wiki/y" title="الزير سالم/الجزء الثاني">الزير سالم/الجزء الثاني</a></p>
+      <p>قال <a href="/wiki/z" title="مؤلف:الجاحظ">الجاحظ</a> كلامًا</p>`);
+    expect(htmlToBlocks(html)).toEqual([{ kind: 'para', text: 'قال الجاحظ كلامًا' }]);
+  });
+
+  test('drops contents lists («فهرس», «فهرست», «طبعات», «الأجزاء») and leftover wiki «==» marks', () => {
+    const html = wrap(`<h2>فهرس</h2><p>المقدمة</p><p>أهل خراسان</p><h2>المقدمة</h2><p>نص</p>
+      <h3>واليوم الذي تاب فيه==</h3><p>تم</p><h2>طبعات</h2><p>طبعة بولاق</p>`);
+    expect(htmlToBlocks(html).map((b) => b.text)).toEqual(['المقدمة', 'نص', 'واليوم الذي تاب فيه', 'تم']);
+  });
+
   test('headings carry their level and lose the edit link', () => {
     const html = wrap(`<div class="mw-heading mw-heading2"><h2 id="x">باب الأسد والثور</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a>عدل</a><span class="mw-editsection-bracket">]</span></span></div>
       <h3>فصل</h3><p>نص</p>`);
