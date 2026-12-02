@@ -16,15 +16,34 @@ const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL'
 const HEADING_LEVEL: Record<string, 2 | 3 | 4> = { H2: 2, H3: 3, H4: 4, H5: 4, H6: 4 };
 const VERSE_JOIN = ' … ';
 
-/** Invisible marks, editors' footnote numbers and page markers out; spaces collapsed. */
+/** Sections that are the wiki's, not the author's. */
+const WIKI_SECTIONS = new Set(['وصلات خارجية', 'انظر أيضا', 'انظر أيضًا', 'مراجع', 'المراجع', 'هوامش', 'الهوامش']);
+/** A word with Latin letters or stray symbols and no Arabic letter: scanning noise in an Arabic book. */
+const NOISE = /^[^؀-ۿ]*[A-Za-z~^*À-ɏ][^؀-ۿ]*$/;
+
+/** Invisible marks, editors' footnote numbers, page markers and scanning noise out; spaces collapsed. */
 function tidy(text: string): string {
   return text
     .replace(/[​-‏‪-‮⁠﻿]/g, '')
     .replace(/ /g, ' ')
     .replace(/\[\d+\]/g, '')
     .replace(/\(ص\s*\d+\)/g, '')
-    .replace(/\s+/g, ' ')
+    .split(/\s+/)
+    .filter((word) => !NOISE.test(word))
+    .join(' ')
     .trim();
+}
+
+/** Without the wiki's own sections, each up to the next heading of its level or above. */
+function withoutWikiSections(blocks: Block[]): Block[] {
+  const out: Block[] = [];
+  let skipping: number | null = null;
+  for (const b of blocks) {
+    if (b.kind === 'heading' && skipping !== null && b.level <= skipping) skipping = null;
+    if (b.kind === 'heading' && skipping === null && WIKI_SECTIONS.has(b.text)) skipping = b.level;
+    if (skipping === null) out.push(b);
+  }
+  return out;
 }
 
 const isElement = (node: Node): node is HTMLElement => node.nodeType === NodeType.ELEMENT_NODE;
@@ -66,7 +85,7 @@ export function htmlToBlocks(html: string): Block[] {
     node.childNodes.forEach(walk);
   };
   root.childNodes.forEach(walk);
-  return blocks;
+  return withoutWikiSections(blocks);
 }
 
 export function blocksToText(blocks: Block[]): string {

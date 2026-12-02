@@ -39,6 +39,18 @@ describe('htmlToBlocks', () => {
     ]);
   });
 
+  test('drops scanning noise: words with Latin letters or stray symbols and no Arabic letter', () => {
+    const html = wrap("<p>الشعر الذي كتبه على الصخرة -C-C -C-C'~u*~u^ûé S*~u^ûé*~u وقال سنة 1406</p>");
+    expect(htmlToBlocks(html)).toEqual([{ kind: 'para', text: 'الشعر الذي كتبه على الصخرة وقال سنة 1406' }]);
+  });
+
+  test('drops «وصلات خارجية», «انظر أيضا», «مراجع» and «هوامش» sections up to the next heading of their level', () => {
+    const html = wrap(`<h2>الجزء الأخير</h2><p>نص</p>
+      <h2>وصلات خارجية</h2><p>بوابة الشعراء : ديوان الزير سالم</p><h3>روابط</h3><p>رابط</p>
+      <h2>انظر أيضا</h2><p>كتاب آخر</p><h2>هوامش</h2><p>هامش</p><h2>خاتمة</h2><p>تم</p>`);
+    expect(htmlToBlocks(html).map((b) => b.text)).toEqual(['الجزء الأخير', 'نص', 'خاتمة', 'تم']);
+  });
+
   test('headings carry their level and lose the edit link', () => {
     const html = wrap(`<div class="mw-heading mw-heading2"><h2 id="x">باب الأسد والثور</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a>عدل</a><span class="mw-editsection-bracket">]</span></span></div>
       <h3>فصل</h3><p>نص</p>`);
