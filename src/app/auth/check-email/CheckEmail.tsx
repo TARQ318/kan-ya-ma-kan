@@ -66,7 +66,7 @@ export function CheckEmail() {
             type="button"
             disabled={pending}
             onClick={() => resend(email)}
-            className="cursor-pointer text-lg font-bold text-ochre underline underline-offset-4 disabled:opacity-60"
+            className="cursor-pointer text-lg font-bold text-ochre-ink underline underline-offset-4 disabled:opacity-60"
           >
             أرسل الرابط مرة ثانية
           </button>

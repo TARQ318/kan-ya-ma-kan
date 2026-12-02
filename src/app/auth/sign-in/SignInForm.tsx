@@ -70,7 +70,7 @@ export function SignInForm() {
         {notice ? <SuccessNotice message={notice} /> : null}
         {serverError ? <ErrorAlert message={serverError} /> : null}
         {googleError && isGoogleUnverified(googleError) && serverError === googleErrorMessage(googleError) ? (
-          <Link href="/auth/check-email" className="mb-4 inline-block text-lg font-bold text-ochre underline underline-offset-4">
+          <Link href="/auth/check-email" className="mb-4 inline-block text-lg font-bold text-ochre-ink underline underline-offset-4">
             أرسل رابط التأكيد
           </Link>
         ) : null}
@@ -78,7 +78,7 @@ export function SignInForm() {
           <button
             type="button"
             onClick={resendVerification}
-            className="mb-4 cursor-pointer text-lg font-bold text-ochre underline underline-offset-4"
+            className="mb-4 cursor-pointer text-lg font-bold text-ochre-ink underline underline-offset-4"
           >
             أرسل رابط التأكيد مرة ثانية
           </button>
@@ -88,7 +88,7 @@ export function SignInForm() {
         <PrimaryButton pending={pending}>سجّل دخولك</PrimaryButton>
       </form>
       <p className="mt-4 text-center">
-        <Link href="/auth/forgot" className="text-lg text-ochre underline underline-offset-4">
+        <Link href="/auth/forgot" className="text-lg text-ochre-ink underline underline-offset-4">
           نسيت كلمة المرور؟
         </Link>
       </p>

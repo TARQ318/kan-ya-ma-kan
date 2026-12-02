@@ -1,0 +1,167 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { BookCover } from '@/components/books/BookCover';
+import { BookGrid } from '@/components/books/BookGrid';
+import { SourceBlock } from '@/components/books/SourceBlock';
+import { ShelfControls } from '@/components/reading/ShelfControls';
+import { Breadcrumbs } from '@/components/site/Breadcrumbs';
+import { cachedBook, cachedBookSlugs, cachedRelatedBooks } from '@/lib/library/cached';
+import { deathLabel, jsonLd } from '@/lib/library/format';
+
+export async function generateStaticParams() {
+  return (await cachedBookSlugs()).map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<'/books/[slug]'>): Promise<Metadata> {
+  const book = await cachedBook((await params).slug);
+  if (!book) return {};
+  return {
+    title: `${book.title} · كان يا ما كان`,
+    description: `${book.title} لـ${book.authorName}. ${book.description}`.slice(0, 200),
+  };
+}
+
+// The book content sits in <Suspense> so navigating here is instant: the skeleton shows
+// at once and the (usually prerendered) content streams in.
+export default function BookPage({ params }: PageProps<'/books/[slug]'>) {
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 sm:px-6">
+      <Suspense fallback={<BookSkeleton />}>
+        <BookContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function BookContent({ params }: Pick<PageProps<'/books/[slug]'>, 'params'>) {
+  const book = await cachedBook((await params).slug);
+  if (!book) notFound();
+  const related = await cachedRelatedBooks(book);
+  const died = deathLabel(book.author.deathYearHijri, book.author.deathYearGregorian);
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd({
+            '@context': 'https://schema.org',
+            '@type': 'Book',
+            name: book.title,
+            author: { '@type': 'Person', name: book.authorName },
+            genre: book.sectionName,
+            description: book.description,
+            inLanguage: 'ar',
+            isAccessibleForFree: true,
+          }),
+        }}
+      />
+      <Breadcrumbs
+        items={[
+          { href: '/', label: 'الرئيسية' },
+          { href: '/sections', label: 'الأقسام' },
+          { href: `/sections/${book.sectionSlug}`, label: book.sectionName },
+          { label: book.title },
+        ]}
+      />
+
+      <article className="mt-6 grid gap-8 md:grid-cols-[minmax(0,17rem)_1fr] md:gap-12">
+        <div className="mx-auto w-full max-w-[11rem] sm:max-w-[15rem] md:max-w-none">
+          <BookCover slug={book.slug} title={book.title} author={book.authorName} color={book.coverColor} />
+        </div>
+
+        <div>
+          <Link
+            href={`/sections/${book.sectionSlug}`}
+            className="inline-flex items-center gap-2 rounded-full border border-[#C9A877] bg-sand-light/60 px-3 py-1 text-base hover:border-ochre"
+          >
+            <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: book.coverColor }} />
+            {book.sectionName}
+          </Link>
+          <h1 className="mt-3 text-4xl leading-tight font-bold sm:text-5xl">{book.title}</h1>
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-xl">
+            <span className="font-bold">{book.authorName}</span>
+            {died && <span className="text-lg text-earth-soft">{died}</span>}
+          </p>
+          <p className="mt-5 max-w-[40em] text-xl leading-loose">{book.description}</p>
+
+          {book.pageCount > 0 ? (
+            <Link
+              href={`/read/${book.slug}`}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-ochre px-7 py-2.5 text-xl font-bold text-[#FFF6E6] hover:bg-[#7E4524]"
+            >
+              اقرأ الآن
+            </Link>
+          ) : (
+            <ReadSoon />
+          )}
+
+          <div className="mt-4 min-h-10">
+            <Suspense fallback={null}>
+              <ShelfControls slug={book.slug} />
+            </Suspense>
+          </div>
+
+          <SourceBlock book={book} />
+
+          {book.author.bio && (
+            <section aria-labelledby="about-author" className="mt-6 rounded-2xl border border-[#D9C29A] bg-sand-light p-5">
+              <h2 id="about-author" className="text-xl font-bold">
+                عن المؤلف
+              </h2>
+              <p className="mt-2 text-lg leading-relaxed text-earth-soft">{book.author.bio}</p>
+            </section>
+          )}
+        </div>
+      </article>
+
+      {related.length > 0 && (
+        <section aria-labelledby="related" className="mt-14">
+          <h2 id="related" className="mb-6 border-b-2 border-[#D9C29A] pb-3 text-3xl font-bold">
+            كتب مشابهة
+          </h2>
+          <BookGrid books={related} />
+        </section>
+      )}
+    </>
+  );
+}
+
+function BookSkeleton() {
+  return (
+    <div aria-hidden="true" className="mt-12 grid animate-pulse gap-8 md:grid-cols-[minmax(0,17rem)_1fr] md:gap-12">
+      <div className="mx-auto aspect-[2/3] w-full max-w-[11rem] rounded-md bg-sand-light sm:max-w-[15rem] md:max-w-none" />
+      <div className="flex flex-col gap-4">
+        <div className="h-7 w-40 rounded-full bg-sand-light" />
+        <div className="h-12 w-3/4 rounded-lg bg-sand-light" />
+        <div className="h-6 w-1/3 rounded-lg bg-sand-light" />
+        <div className="h-24 w-full rounded-lg bg-sand-light" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The reader arrives in phase 3. Until a book has its text, «اقرأ الآن» is visible but
+ * inert (aria-disabled keeps it focusable and announced), and a line says why.
+ */
+function ReadSoon() {
+  return (
+    <div className="mt-6">
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-describedby="read-soon"
+        className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-ochre px-6 py-2.5 text-xl font-bold text-[#FFF6E6]"
+      >
+        اقرأ الآن
+        <span className="rounded-full border border-[#FFF6E6]/60 px-2 text-sm font-normal">قريبًا</span>
+      </button>
+      <p id="read-soon" className="mt-2 text-base text-earth-soft">
+        نجهّز نص هذا الكتاب، وتقدر تقرأه هنا كاملًا قريبًا.
+      </p>
+    </div>
+  );
+}

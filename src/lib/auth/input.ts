@@ -33,6 +33,18 @@ const UNSAFE_CHARS = /[\u0000-\u001f\u007f\\]/; // control chars (browsers drop 
 const ORIGIN = 'http://same-site.invalid';
 
 /** Only same-site paths survive; anything else falls back to /my (no open redirects). */
+const ACCOUNT_ONLY = /^\/(my|admin|auth)(\/|\?|#|$)/;
+
+/**
+ * Where «تابع كزائر» goes: back to a safe `next` the visitor can open without an account
+ * (e.g. the book they were reading), otherwise the sections.
+ */
+export function guestDestination(next: string | null | undefined): string {
+  if (!next) return '/sections';
+  const target = safeNext(next);
+  return target === '/my' || ACCOUNT_ONLY.test(target) ? '/sections' : target;
+}
+
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith('/') || UNSAFE_CHARS.test(next)) return '/my';
   const url = new URL(next, ORIGIN);

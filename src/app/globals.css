@@ -5,12 +5,41 @@
   --color-sand-light: #F4E9D2;
   --color-clay: #C4955F;
   --color-ochre: #96552E;
+  /* Ochre for text on sand: #96552E is 4.1:1 there, below AA for body text; this is 5.4:1. */
+  --color-ochre-ink: #7E4524;
   --color-earth: #3B2A1C;
   --color-earth-soft: #5C4128;
 }
 
 @theme inline {
   --font-sans: var(--font-amiri), serif;
+}
+
+@theme {
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/*
+ * First-visit intro gate (src/components/home/intro-gate.ts): until <IntroScene /> mounts,
+ * cover the page with the intro's sky so the homepage never flashes first. If the script
+ * bundle never runs, the cover gives way after 4 s on its own.
+ */
+html[data-intro='pending'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #F3E6C9;
+  animation: intro-cover-failsafe 0s linear 4s forwards;
+}
+
+@keyframes intro-cover-failsafe {
+  to { visibility: hidden; }
 }
 
 :focus-visible {

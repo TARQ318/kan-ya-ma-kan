@@ -26,6 +26,19 @@ export function errorMessageFor(error: { status?: number; code?: string } | null
   return authErrorMessage(error?.code);
 }
 
+const DELETE_MESSAGES: Record<string, string> = {
+  // On delete, INVALID_PASSWORD means a wrong password, not a short one.
+  INVALID_PASSWORD: 'كلمة المرور غير صحيحة',
+  PASSWORD_REQUIRED: 'اكتب كلمة المرور',
+  // Accounts without a password (Google) need a session from the last day.
+  SESSION_EXPIRED: 'لأمانك، سجّل خروجك وادخل من جديد، وبعدها احذف حسابك',
+};
+
+/** Errors from «احذف حسابي» in the settings page. */
+export function deleteAccountErrorMessage(error: { status?: number; code?: string } | null | undefined): string {
+  return (error?.code && DELETE_MESSAGES[error.code]) || errorMessageFor(error);
+}
+
 const GOOGLE_UNVERIFIED = 'أكّد إيميلك أولًا، وبعدها تقدر تدخل بحساب Google';
 
 /** Errors Better Auth appends as ?error=… when a Google sign-in comes back to /auth/sign-in. */

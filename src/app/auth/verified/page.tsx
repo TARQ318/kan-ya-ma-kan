@@ -24,7 +24,7 @@ async function Outcome({ searchParams }: { searchParams: Search }) {
   return (
     <AuthCard title="تأكيد الإيميل">
       <SuccessNotice message="إيميلك مؤكَّد" />
-      <Link href={`/auth/sign-in?next=${encodeURIComponent(safeNext(next))}`} className="text-xl font-bold text-ochre underline underline-offset-4">
+      <Link href={`/auth/sign-in?next=${encodeURIComponent(safeNext(next))}`} className="text-xl font-bold text-ochre-ink underline underline-offset-4">
         سجّل دخولك
       </Link>
     </AuthCard>

@@ -1,8 +1,8 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Db } from '@/lib/db/client';
 import * as schema from '@/lib/db/schema';
 import type { EmailSender } from '@/lib/email/sender';
@@ -21,6 +21,15 @@ const DAY = 60 * 60 * 24;
 const EMAIL_PATHS = new Set(['/sign-in/email', '/sign-up/email', '/request-password-reset', '/send-verification-email']);
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+async function hasPassword(db: Db, userId: string) {
+  const [row] = await db
+    .select({ id: schema.account.id })
+    .from(schema.account)
+    .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, 'credential')))
+    .limit(1);
+  return !!row;
+}
 
 export function createAuth(deps: AuthDeps) {
   const { db, email } = deps;
@@ -72,10 +81,14 @@ export function createAuth(deps: AuthDeps) {
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 3 },
         '/request-password-reset': { window: 600, max: 3 },
+        // Takes the password, so it gets the same guard as sign-in.
+        '/delete-user': { window: 60, max: 5 },
       },
     },
 
     user: {
+      // From «الإعدادات». Rows that belong to the user (sessions, accounts, reading data) cascade in the database.
+      deleteUser: { enabled: true },
       additionalFields: {
         role: { type: 'string', required: false, defaultValue: 'user', input: false },
       },
@@ -83,8 +96,21 @@ export function createAuth(deps: AuthDeps) {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        const body = ctx.body as { email?: unknown; name?: unknown; password?: unknown } | undefined;
+        if (ctx.path === '/update-user' && body?.name !== undefined) {
+          const name = nameSchema.safeParse(body.name);
+          if (!name.success) throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: 'Invalid name' });
+          return { context: { body: { ...body, name: name.data } } };
+        }
+        // Better Auth lets a fresh session delete without a password; an account that has one must type it.
+        if (ctx.path === '/delete-user' && !body?.password) {
+          const session = await getSessionFromCtx(ctx);
+          if (session && (await hasPassword(db, session.user.id))) {
+            throw new APIError('BAD_REQUEST', { code: 'PASSWORD_REQUIRED', message: 'Password required' });
+          }
+          return;
+        }
         if (!EMAIL_PATHS.has(ctx.path)) return;
-        const body = ctx.body as { email?: unknown; name?: unknown } | undefined;
         // The API is public: hold direct calls to the same name rules as the form (names appear in our emails).
         if (ctx.path === '/sign-up/email' && !nameSchema.safeParse(body?.name).success) {
           throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: 'Invalid name' });

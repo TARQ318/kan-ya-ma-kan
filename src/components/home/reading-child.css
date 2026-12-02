@@ -1,0 +1,57 @@
+/* The child reading at the bottom of the homepage (approved mockup). A page turns every 5 s. */
+
+.reader {
+  width: 230px;
+  flex: none;
+}
+
+.reader svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.reader-flip {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: reader-turn 5s ease-in-out infinite;
+}
+
+.reader-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: reader-nod 5s ease-in-out infinite;
+}
+
+.reader-hand {
+  transform-box: fill-box;
+  transform-origin: right bottom;
+  animation: reader-lift 5s ease-in-out infinite;
+}
+
+@keyframes reader-turn {
+  0%, 62% { transform: scaleX(1); opacity: 1; }
+  78% { transform: scaleX(-1); opacity: 1; }
+  88% { transform: scaleX(-1); opacity: 0; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+@keyframes reader-nod {
+  0%, 58% { transform: rotate(0); }
+  70% { transform: rotate(3deg); }
+  84%, 100% { transform: rotate(0); }
+}
+
+@keyframes reader-lift {
+  0%, 58% { transform: none; }
+  70% { transform: translate(10px, -6px); }
+  80%, 100% { transform: none; }
+}
+
+@media (max-width: 800px) {
+  .reader { width: 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-flip, .reader-head, .reader-hand { animation: none; }
+}

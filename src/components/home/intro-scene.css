@@ -1,0 +1,218 @@
+/*
+ * The first-visit intro, ported from docs/design/mockups/approved-intro-and-home.html.
+ * Global CSS with an intro- prefix (CSS modules are not used: the Tailwind loader rule in
+ * next.config.ts treats every *.css as global). Phases are cumulative classes on .intro-stage:
+ * .intro-open → .intro-dive → .intro-in-tunnel → .intro-home.
+ */
+
+.intro-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: var(--color-sand);
+  color: var(--color-earth);
+  /* Where the library stands: higher on tall screens so it isn't lost at the bottom. */
+  --intro-base: clamp(40px, 14vh, 170px);
+  --intro-scale: 1;
+}
+
+/* ---------- the closed library ---------- */
+
+.intro-scene {
+  position: absolute;
+  inset: 0;
+  /* the door's centre (105 px above the building's base), so the dive pulls into the doorway */
+  transform-origin: 50% calc(100% - var(--intro-base) - 105px * var(--intro-scale));
+  transition: transform 1s cubic-bezier(.8, 0, .95, .45), filter 1s;
+}
+
+.intro-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #F3E6C9 0%, #E9D2A6 55%, #DDBB85 100%); }
+.intro-sun { position: absolute; width: 160px; height: 160px; border-radius: 50%; left: 14%; top: 18%; background: radial-gradient(circle, #FFF2D2 0%, rgba(255, 242, 210, 0) 70%); }
+.intro-dust { position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 30%, rgba(255, 255, 255, .35), transparent 50%); }
+/* the dunes rise with the building so it never floats */
+.intro-ground { position: absolute; bottom: 0; left: 0; right: 0; width: 100%; height: calc(var(--intro-base) * 1.6 + 60px); }
+
+.intro-title-top {
+  position: absolute;
+  top: 40px;
+  width: 100%;
+  text-align: center;
+  opacity: 0;
+  animation: intro-up .9s .3s forwards;
+}
+.intro-title-top .intro-name { font-size: 54px; font-weight: 700; line-height: 1.2; }
+.intro-title-top .intro-tagline { font-size: 20px; color: var(--color-earth-soft); margin-top: 4px; }
+
+.intro-building {
+  position: absolute;
+  left: 50%;
+  bottom: var(--intro-base);
+  width: 440px;
+  height: 400px;
+  transform: translateX(-50%) scale(var(--intro-scale));
+  transform-origin: bottom center;
+  opacity: 0;
+  animation: intro-show 1s forwards;
+}
+.intro-building > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* the door matches the SVG doorway at x 170–270, y 190–400 */
+.intro-door {
+  position: absolute;
+  left: 170px;
+  top: 190px;
+  width: 100px;
+  height: 210px;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  clip-path: path("M0 210 L0 60 Q0 15 50 0 Q100 15 100 60 L100 210 Z");
+  perspective: 600px;
+}
+.intro-inside { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 70%, #FFFBEA 0%, #F7D995 45%, #C9893F 100%); }
+.intro-inside::after {
+  content: "";
+  position: absolute;
+  inset: 30% 8% 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 22px, rgba(110, 75, 44, .8) 22px 25px),
+    repeating-linear-gradient(90deg, rgba(150, 85, 46, .45) 0 4px, transparent 4px 6px, rgba(150, 85, 46, .25) 6px 9px, transparent 9px 11px);
+}
+.intro-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background-color: #6E4B2C;
+  background-image: radial-gradient(circle, #D2A55E 1.6px, transparent 2px), linear-gradient(90deg, rgba(0, 0, 0, .18) 1px, transparent 1px);
+  background-size: 16px 16px, 100% 100%;
+  background-position: 4px 6px, 0 0;
+  transition: transform .8s cubic-bezier(.6, 0, .25, 1);
+}
+.intro-leaf-r { right: 0; transform-origin: right center; }
+.intro-leaf-l { left: 0; transform-origin: left center; }
+.intro-crack {
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 12%;
+  bottom: 0;
+  width: 2px;
+  background: #FFE9B0;
+  box-shadow: 0 0 10px 3px rgba(255, 220, 140, .8);
+  animation: intro-breathe 1.8s ease-in-out infinite;
+  transition: opacity .3s;
+}
+.intro-door:hover .intro-leaf-r { transform: rotateY(-12deg); }
+.intro-door:hover .intro-leaf-l { transform: rotateY(12deg); }
+
+.intro-hint {
+  position: absolute;
+  left: 50%;
+  top: -58px;
+  z-index: 2;
+  transform: translateX(-50%);
+  font-size: 19px;
+  white-space: nowrap;
+  background: rgba(244, 233, 210, .9);
+  padding: 4px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  animation: intro-show .5s .5s forwards;
+}
+/* The clip-path hides the door's own outline, so keyboard focus shows on the hint instead. */
+.intro-door:focus-visible + .intro-hint { outline: 3px solid var(--color-ochre); outline-offset: 3px; }
+
+/* ----------.intro-open →.intro-dive ---------- */
+
+.intro-open .intro-leaf-r { transform: rotateY(-108deg); }
+.intro-open .intro-leaf-l { transform: rotateY(108deg); }
+.intro-open .intro-crack, .intro-open .intro-hint { opacity: 0 !important; }
+.intro-dive .intro-scene { transform: scale(11); filter: blur(1.5px); }
+.intro-dive .intro-title-top { opacity: 0; transition: opacity .3s; }
+
+/* ----------.intro-tunnel through the shelf arches ---------- */
+
+.intro-tunnel {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 55%, #FFF4DA 0%, #F2D7A0 45%, #C99556 100%);
+  transition: opacity .35s;
+}
+.intro-ring {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 300px;
+  height: 400px;
+  margin: -200px 0 0 -150px;
+  border: 26px solid #A87A48;
+  border-bottom: 0;
+  border-radius: 150px 150px 0 0;
+  opacity: 0;
+  transform: scale(.15);
+  box-shadow: inset 0 0 0 6px rgba(110, 75, 44, .5);
+}
+.intro-ring::before, .intro-ring::after {
+  content: "";
+  position: absolute;
+  top: 24%;
+  bottom: 0;
+  width: 34px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 30px, #6E4B2C 30px 34px),
+    repeating-linear-gradient(90deg, #96552E 0 5px, #C4955F 5px 8px, #6E4B2C 8px 12px);
+}
+.intro-ring::before { right: -6px; }
+.intro-ring::after { left: -6px; }
+.intro-in-tunnel .intro-tunnel { opacity: 1; }
+.intro-in-tunnel .intro-ring { animation: intro-fly 1.05s cubic-bezier(.5, 0, .9, .6) forwards; }
+.intro-in-tunnel .intro-ring:nth-child(2) { animation-delay: .12s; }
+.intro-in-tunnel .intro-ring:nth-child(3) { animation-delay: .24s; }
+.intro-in-tunnel .intro-ring:nth-child(4) { animation-delay: .36s; }
+.intro-in-tunnel .intro-ring:nth-child(5) { animation-delay: .48s; }
+
+/* ---------- light, then the homepage underneath ---------- */
+
+.intro-flash { position: absolute; inset: 0; background: #FFF4DA; opacity: 0; transition: opacity .45s; }
+.intro-home .intro-flash { opacity: 1; }
+.intro-home { pointer-events: none; opacity: 0; transition: opacity .6s .45s; }
+
+.intro-skip {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 6;
+  font: inherit;
+  font-size: 18px;
+  min-height: 44px;
+  padding: 4px 20px;
+  color: var(--color-earth);
+  background: rgba(244, 233, 210, .75);
+  border: 1px solid rgba(59, 42, 28, .4);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.intro-skip:hover { background: var(--color-sand-light); }
+.intro-home .intro-skip { display: none; }
+
+@keyframes intro-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes intro-show { to { opacity: 1; } }
+@keyframes intro-breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes intro-fly { 0% { opacity: 0; transform: scale(.15); } 20% { opacity: 1; } 100% { opacity: 1; transform: scale(5); } }
+
+/* phones: a smaller library, and the dive still aims at its door */
+@media (max-width: 800px) {
+  .intro-stage { --intro-scale: .75; }
+  .intro-title-top .intro-name { font-size: 42px; }
+}
+@media (max-height: 620px) {
+  .intro-stage { --intro-scale: .7; --intro-base: 24px; }
+  .intro-title-top { top: 16px; }
+  .intro-title-top .intro-name { font-size: 36px; }
+}

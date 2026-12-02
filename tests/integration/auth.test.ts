@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createTestDb, type TestDb } from '../helpers/test-db';
+import { getAccountInfo, joinDate } from '@/lib/auth/account';
 import { createAuth } from '@/lib/auth/server';
 import { createMemorySender, type MemorySender } from '@/lib/email/sender';
 import { makeAdmin } from '../../scripts/make-admin';
@@ -178,6 +179,77 @@ describe('sessions, limits and password reset', () => {
     const again = await call('/reset-password', { token, newPassword: 'kalimat-jadida-3' });
     expect(again.status).toBe(400);
     expect(await codeOf(again)).toBe('INVALID_TOKEN');
+  });
+});
+
+describe('account settings', () => {
+  async function signedIn() {
+    await signUpAndVerify();
+    return cookieOf(await call('/sign-in/email', { email: 'ali@example.com', password: 'kalimat-sirr-1' }));
+  }
+
+  test('getAccountInfo gives the name, email, join date and the ways I sign in', async () => {
+    await signUpAndVerify();
+    const [u] = await t.db.select().from(s.user);
+    expect(await getAccountInfo(t.db, u.id)).toEqual({
+      name: 'علي',
+      email: 'ali@example.com',
+      createdAt: u.createdAt,
+      methods: ['email'],
+      hasPassword: true,
+    });
+    await t.db.insert(s.account).values({ id: 'g', accountId: 'google-1', providerId: 'google', userId: u.id, createdAt: new Date(), updatedAt: new Date() });
+    expect((await getAccountInfo(t.db, u.id))?.methods).toEqual(['email', 'google']);
+    expect(await getAccountInfo(t.db, 'nobody')).toBeNull();
+  });
+
+  test('the join date is written in Arabic on the Riyadh calendar day', () => {
+    expect(joinDate(new Date('2026-12-01T21:30:00Z'))).toBe('2 ديسمبر 2026');
+  });
+
+  test('changing the name straight through the API is held to the same name rules', async () => {
+    const cookie = await signedIn();
+    const bad = await call('/update-user', { name: 'زوروا https://evil.example' }, { cookie });
+    expect(bad.status).toBe(400);
+    expect(await codeOf(bad)).toBe('INVALID_NAME');
+    expect((await call('/update-user', { name: '  علياء  ' }, { cookie })).status).toBe(200);
+    const [u] = await t.db.select().from(s.user);
+    expect(u.name).toBe('علياء');
+  });
+
+  test('deleting an email account needs its password, and a wrong one keeps the account', async () => {
+    const cookie = await signedIn();
+    const none = await call('/delete-user', {}, { cookie });
+    expect(none.status).toBe(400);
+    expect(await codeOf(none)).toBe('PASSWORD_REQUIRED');
+    const wrong = await call('/delete-user', { password: 'not-my-password' }, { cookie });
+    expect(wrong.status).toBe(400);
+    expect(await codeOf(wrong)).toBe('INVALID_PASSWORD');
+    expect(await t.db.select().from(s.user)).toHaveLength(1);
+  });
+
+  test('deleting with the password removes the user, every session and all reading data', async () => {
+    const cookie = await signedIn();
+    const [u] = await t.db.select().from(s.user);
+    await t.db.insert(s.dailyActivity).values({ userId: u.id, day: '2026-12-01', pagesRead: 4 });
+    await t.db.insert(s.userGoals).values({ userId: u.id, dailyPages: 20 });
+
+    const res = await call('/delete-user', { password: 'kalimat-sirr-1' }, { cookie });
+    expect(res.status).toBe(200);
+    expect(await t.db.select().from(s.user)).toHaveLength(0);
+    expect(await t.db.select().from(s.session)).toHaveLength(0);
+    expect(await t.db.select().from(s.account)).toHaveLength(0);
+    expect(await t.db.select().from(s.dailyActivity)).toHaveLength(0);
+    expect(await t.db.select().from(s.userGoals)).toHaveLength(0);
+    expect(await auth.api.getSession({ headers: new Headers({ cookie }) })).toBeNull();
+  });
+
+  test('an account without a password (Google) is deleted with a fresh session alone', async () => {
+    const cookie = await signedIn();
+    await t.db.update(s.account).set({ providerId: 'google', accountId: 'google-123', password: null });
+    const res = await call('/delete-user', {}, { cookie });
+    expect(res.status).toBe(200);
+    expect(await t.db.select().from(s.user)).toHaveLength(0);
   });
 });
 

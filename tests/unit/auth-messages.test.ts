@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { authErrorMessage, googleErrorMessage } from '@/lib/auth/messages';
+import { authErrorMessage, deleteAccountErrorMessage, googleErrorMessage } from '@/lib/auth/messages';
 
 test.each([
   ['INVALID_EMAIL_OR_PASSWORD', 'الإيميل أو كلمة المرور غير صحيحة'],
@@ -25,4 +25,14 @@ test.each([
   ['state_mismatch', 'تعذّر الدخول بحساب Google، جرّب مرة ثانية'],
 ])('Google error %s → Arabic copy', (code, copy) => {
   expect(googleErrorMessage(code)).toBe(copy);
+});
+
+test.each([
+  [{ code: 'INVALID_PASSWORD' }, 'كلمة المرور غير صحيحة'],
+  [{ code: 'PASSWORD_REQUIRED' }, 'اكتب كلمة المرور'],
+  [{ code: 'SESSION_EXPIRED' }, 'لأمانك، سجّل خروجك وادخل من جديد، وبعدها احذف حسابك'],
+  [{ status: 429 }, 'محاولات كثيرة، انتظر شوي وجرّب مرة ثانية'],
+  [null, 'صار خطأ غير متوقع، جرّب مرة ثانية'],
+])('deleting an account: %o → Arabic copy', (error, copy) => {
+  expect(deleteAccountErrorMessage(error)).toBe(copy);
 });

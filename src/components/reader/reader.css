@@ -1,0 +1,78 @@
+/*
+ * The reader: one sheet of paper and nothing else (owner requirement, 2026-12-01).
+ * Colours are variables on .rd-root so night mode and font size switch with one attribute
+ * on <html> (see reader-prefs.ts). Global CSS with an rd- prefix (no CSS modules here).
+ */
+
+.rd-root {
+  --rd-bg: #E9D8B6;
+  --rd-paper: #FBF4E4;
+  --rd-ink: #3B2A1C;
+  --rd-muted: #5C4128;
+  --rd-line: #DCC7A0;
+  --rd-accent: #7E4524;
+  --rd-shadow: rgba(59, 42, 28, .35);
+  --rd-size: 24px;
+  background: var(--rd-bg);
+  color: var(--rd-ink);
+  transition: background-color .25s, color .25s;
+}
+
+html[data-reader-size='s'] .rd-root { --rd-size: 20px; }
+html[data-reader-size='l'] .rd-root { --rd-size: 28px; }
+
+html[data-reader-theme='night'] .rd-root {
+  --rd-bg: #17120D;
+  --rd-paper: #221A13;
+  --rd-ink: #EADBC0;
+  --rd-muted: #C9B48F;
+  --rd-line: #3A2E22;
+  --rd-accent: #E0A877;
+  --rd-shadow: rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+.rd-sheet {
+  position: relative;
+  max-width: 38rem;
+  margin-inline: auto;
+  padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1.25rem, 6vw, 4rem) 1.75rem;
+  background: var(--rd-paper);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 var(--rd-line), 0 22px 44px -28px var(--rd-shadow);
+  transition: background-color .25s;
+}
+
+.rd-runhead {
+  margin-bottom: 1.75rem;
+  padding-bottom: .6rem;
+  border-bottom: 1px solid var(--rd-line);
+  color: var(--rd-muted);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.rd-text p {
+  margin: 0 0 .5em;
+  font-size: var(--rd-size);
+  line-height: 2.05;
+  text-align: justify;
+  text-indent: 1.5em;
+  overflow-wrap: anywhere;
+}
+
+.rd-folio {
+  margin-top: 1.75rem;
+  color: var(--rd-muted);
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.rd-muted { color: var(--rd-muted); }
+.rd-accent { color: var(--rd-accent); }
+.rd-line { border-color: var(--rd-line); }
+.rd-paper { background: var(--rd-paper); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-root, .rd-sheet { transition: none; }
+}

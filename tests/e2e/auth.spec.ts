@@ -201,6 +201,9 @@ test('signing out from مكتبتي ends the session', async ({ page, createVeri
   await page.getByLabel('كلمة المرور', { exact: true }).fill(a.password);
   await page.getByRole('button', { name: 'سجّل دخولك' }).click();
   await expect(page).toHaveURL(/\/my$/);
+  // On phones the header links fold behind «القائمة».
+  const menu = page.getByRole('button', { name: 'القائمة' });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'سجّل خروجك' }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/my');
