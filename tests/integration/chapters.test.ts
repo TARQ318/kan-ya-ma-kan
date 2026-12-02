@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
 import { createTestDb, type TestDb } from '../helpers/test-db';
 import * as s from '@/lib/db/schema';
 import { seed } from '../../scripts/seed';
@@ -42,6 +43,24 @@ describe('saveChapters', () => {
 
     const [book] = await t.db.select().from(s.books).where(eq(s.books.id, id));
     expect(book.pageCount).toBe(5);
+  });
+
+  test('saves 300 chapters with continuous page numbers in a handful of queries', async () => {
+    const id = await bookId('kalila-wa-dimna');
+    let queries = 0;
+    const counted = drizzle(t.client, { schema: s, logger: { logQuery: () => void queries++ } });
+    const input = Array.from({ length: 300 }, (_, i) => ({ title: `باب ${i + 1}`, text: text(300) }));
+
+    const { pageCount } = await saveChapters(counted, id, input);
+    expect(pageCount).toBe(600);
+    expect(queries).toBeLessThanOrEqual(4);
+
+    const chapters = await t.db.select().from(s.chapters).where(eq(s.chapters.bookId, id)).orderBy(asc(s.chapters.position));
+    expect(chapters.map((c) => c.position)).toEqual(input.map((_, i) => i + 1));
+    expect(chapters[0]).toMatchObject({ title: 'باب 1', firstPage: 1, lastPage: 2 });
+    expect(chapters[299]).toMatchObject({ title: 'باب 300', firstPage: 599, lastPage: 600 });
+    const [last] = await t.db.select().from(s.chapterTexts).where(eq(s.chapterTexts.chapterId, chapters[299].id));
+    expect(last.pages).toHaveLength(2);
   });
 
   test('saving again replaces the chapters and their texts', async () => {
