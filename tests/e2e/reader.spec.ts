@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { COMING_SOON_BOOK } from './helpers/coming-soon-book';
 import { READER_BOOK } from './helpers/reader-book';
 
 const read = (n: number | string) => `/read/${READER_BOOK.slug}/${n}`;
@@ -32,8 +33,10 @@ test('«التالية» and «السابقة» turn pages, and ArrowLeft is nex
   await expect(sheet(page)).toContainText('الصفحة 2،');
   await page.getByRole('link', { name: 'السابقة' }).click();
   await expect(page).toHaveURL(new RegExp(`${read(1)}$`));
+  await expect(sheet(page)).toContainText('الصفحة 1،'); // like a reader, press keys once the page is there
   await page.keyboard.press('ArrowLeft');
   await expect(page).toHaveURL(new RegExp(`${read(2)}$`));
+  await expect(sheet(page)).toContainText('الصفحة 2،');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(new RegExp(`${read(1)}$`));
 });
@@ -89,7 +92,7 @@ test.describe('pages that are not pages (Review Focus 1)', () => {
   });
 
   test('a book without text is not readable yet', async ({ page }) => {
-    await page.goto('/read/kalila-wa-dimna/1');
+    await page.goto(`/read/${COMING_SOON_BOOK.slug}/1`);
     await notFound(page);
   });
 });
