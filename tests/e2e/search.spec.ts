@@ -39,7 +39,7 @@ test('whitespace or one letter asks for at least two letters (Review Focus 2)', 
 });
 
 test('no results suggests another word and the sections', async ({ page }) => {
-  await page.goto(`/search?q=${encodeURIComponent('حاسوب')}`);
+  await page.goto(`/search?q=${encodeURIComponent('ظظظظظ')}`); // no book is near this, even with typos
   await expect(page.getByText('ما لقينا شي، جرّب كلمة ثانية')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'أقسام المكتبة' }).getByRole('link')).toHaveCount(8);
 });

@@ -146,6 +146,16 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/books/import.ts')) {
     mkdirSync('docs/books', { recursive: true });
     writeFileSync('docs/books/catalog.md', catalogTable(rows));
     console.log(`جدول الاعتماد: docs/books/catalog.md (${rows.length} كتاب)`);
+
+    // The site caches the library for hours: tell it the books changed (BETTER_AUTH_URL is the site's address).
+    const site = process.env.BETTER_AUTH_URL;
+    const secret = process.env.REVALIDATE_SECRET;
+    if (!site || !secret) {
+      console.log('تنبيه: ما حدّثنا ذاكرة الموقع (REVALIDATE_SECRET أو BETTER_AUTH_URL ناقص). الكتب تظهر بعد ساعات.');
+    } else {
+      const res = await fetch(new URL('/api/revalidate', site), { method: 'POST', headers: { authorization: `Bearer ${secret}` } }).catch(() => null);
+      console.log(res?.ok ? `حدّثنا ذاكرة الموقع: ${site}` : `تنبيه: ما قدرنا نحدّث ذاكرة الموقع (${res ? res.status : 'الموقع مو شغّال'})`);
+    }
     process.exit(failed ? 1 : 0);
   })().catch((error: unknown) => {
     console.error(error);

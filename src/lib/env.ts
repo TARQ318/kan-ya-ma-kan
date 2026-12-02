@@ -12,6 +12,8 @@ const schema = z
     EMAIL_TRANSPORT: z.enum(['resend', 'memory', 'file']).default('resend'),
     /** Where the 'file' transport writes (e2e tests read it). */
     EMAIL_FILE: z.string().default('.e2e/emails.jsonl'),
+    /** Lets the book import script refresh the library cache (POST /api/revalidate). */
+    REVALIDATE_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     VERCEL_ENV: z.enum(['development', 'preview', 'production']).optional(),
   })

@@ -48,11 +48,18 @@ test('there is no PDF download anywhere (owner decision, 2026-12-01)', async ({ 
 });
 
 test('«كتب مشابهة» shows other books from the same section only', async ({ page }) => {
+  // The travels section, whatever books it holds now.
+  await page.goto('/sections/travels');
+  await expect(page.getByRole('main').getByRole('img', { name: 'غلاف كتاب رحلة ابن جبير' })).toBeVisible();
+  const inSection = await page.getByRole('main').getByRole('img', { name: /^غلاف كتاب / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+
   await page.goto('/books/rihlat-ibn-battuta');
   const related = page.getByRole('region', { name: 'كتب مشابهة' });
   const covers = related.getByRole('img', { name: /^غلاف كتاب / });
-  await expect(covers).toHaveCount(1);
-  await expect(covers.first()).toHaveAccessibleName('غلاف كتاب رحلة ابن جبير');
+  await expect(related.getByRole('img', { name: 'غلاف كتاب رحلة ابن جبير' })).toBeVisible();
+  const shown = await covers.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  expect(shown).not.toContain('غلاف كتاب رحلة ابن بطوطة');
+  for (const name of shown) expect(inSection).toContain(name);
 });
 
 test('a book with no known author dates shows no empty «ت»', async ({ page }) => {

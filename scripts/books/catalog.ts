@@ -112,7 +112,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'مختصر سيرة الرسول ﷺ',
     section: 'seerah',
     description: 'مختصر في السيرة النبوية، يبدأ بأخبار الأنبياء والعرب قبل البعثة، ثم يروي حياة النبي ﷺ ومغازيه في فصول قصيرة.',
-    approved: false,
+    approved: true,
     author: IBN_ABD_AL_WAHHAB,
     source: {
       kind: 'page',
@@ -126,7 +126,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'من سيرة ابن هشام',
     section: 'seerah',
     description: 'فصول من أشهر كتب السيرة: نسب النبي ﷺ ومولده ونشأته وبدء الوحي والدعوة. هذا ما توفّر نصه في ويكي مصدر من المجلد الأول.',
-    approved: false,
+    approved: true,
     author: known('ibn-hisham'),
     source: { kind: 'index', title: 'سيرة ابن هشام/المجلد الأول' },
   },
@@ -136,7 +136,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'الأربعون النووية',
     section: 'religious-culture',
     description: 'اثنان وأربعون حديثًا جمعها النووي، كل حديث منها أصل من أصول الدين والأخلاق. نص الأحاديث كما جمعها، يحفظها الصغار والكبار.',
-    approved: false,
+    approved: true,
     author: known('al-nawawi'),
     // The Wikisource page adds an unsigned commentary after each hadith; only al-Nawawi's text is kept.
     // Checked hadith by hadith against sunnah.com/nawawi40 (docs/books/hadith-check.md).
@@ -162,7 +162,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'صيد الخاطر',
     section: 'religious-culture',
     description: 'خواطر وتأملات دوّنها ابن الجوزي في فصول قصيرة، في النفس والوقت والعلم والزهد. كل فصل يُقرأ في دقائق.',
-    approved: false,
+    approved: true,
     author: IBN_AL_JAWZI,
     source: { kind: 'index', title: 'صيد الخاطر' },
   },
@@ -172,7 +172,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'تاريخ الخلفاء',
     section: 'islamic-history',
     description: 'سير الخلفاء من أبي بكر الصديق إلى خلفاء بني العباس في زمن المؤلف، خليفةً خليفة، بأسلوب موجز.',
-    approved: false,
+    approved: true,
     author: AL_SUYUTI,
     source: {
       kind: 'page',
@@ -186,7 +186,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'الكامل في التاريخ: المجلد الأول',
     section: 'islamic-history',
     description: 'تاريخ شامل مرتب على السنين. هذا المجلد الأول، من بدء الخلق وأخبار الأنبياء والأمم إلى أحوال العرب قبل الإسلام.',
-    approved: false,
+    approved: true,
     author: known('ibn-al-athir'),
     source: { kind: 'index', title: 'الكامل في التاريخ', split: 2 },
   },
@@ -195,7 +195,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'فتوح الشام',
     section: 'islamic-history',
     description: 'أخبار فتح الشام في عهد أبي بكر وعمر: وصايا الخليفة للقادة، ومسير خالد بن الوليد، ومعارك دمشق وما بعدها، برواية قصصية. يُنسب إلى الواقدي.',
-    approved: false,
+    approved: true,
     author: AL_WAQIDI,
     // The wiki editor's ayah references mostly lost their last digit; they are rebuilt from Tanzil.
     source: {
@@ -220,7 +220,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'صفة جزيرة العرب: الجزء الأول',
     section: 'arab-history',
     description: 'وصف لجزيرة العرب: جبالها وأوديتها ومياهها ومدنها وقبائلها. من أقدم ما كُتب عن جغرافيا الجزيرة بعين عالم من أهلها.',
-    approved: false,
+    approved: true,
     author: known('al-hamdani'),
     // One long page whose section titles are plain paragraphs.
     source: {
@@ -254,7 +254,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'أيام العرب ووقائعهم',
     section: 'arab-history',
     description: 'أخبار حروب العرب ووقائعهم في الجاهلية وما قيل فيها من الشعر، من كتاب «الدرة الثانية» في «العقد الفريد».',
-    approved: false,
+    approved: true,
     author: IBN_ABD_RABBIH,
     source: {
       kind: 'parts',
@@ -271,7 +271,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'الزير سالم',
     section: 'epics',
     description: 'سيرة شعبية عن المهلهل بن ربيعة، الملقب بالزير سالم، وثأره لأخيه كليب في حرب البسوس بين بكر وتغلب. رواها الحكواتية جيلًا بعد جيل.',
-    approved: false,
+    approved: true,
     author: known('folk-tradition'),
     source: {
       kind: 'parts',
@@ -292,7 +292,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'حكاية السندباد البحري',
     section: 'epics',
     description: 'رحلات السندباد البحري السبع كما ترويها «ألف ليلة وليلة»: جزر عجيبة وطيور عملاقة وتجارة ومغامرات في البحار، يرويها السندباد ليلة بعد ليلة.',
-    approved: false,
+    approved: true,
     author: known('folk-tradition'),
     // The night numbers repeat (531–553, then 531–560) as on Wikisource; the story runs in order.
     source: {
@@ -308,7 +308,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'كليلة ودمنة',
     section: 'literature',
     description: 'حكايات على ألسنة الحيوان تحمل الحكمة في السياسة والصداقة والمكر. نقلها ابن المقفع إلى العربية فصارت من عيون النثر.',
-    approved: false,
+    approved: true,
     author: known('ibn-al-muqaffa'),
     source: { kind: 'index', title: 'كليلة ودمنة' },
   },
@@ -317,7 +317,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'البخلاء',
     section: 'literature',
     description: 'نوادر وأخبار عن البخلاء وحججهم الطريفة في الدفاع عن بخلهم. كتاب ساخر يرسم صورًا حية من مجتمع البصرة وبغداد.',
-    approved: false,
+    approved: true,
     author: known('al-jahiz'),
     // After «قصة أهل البصرة من المسجديين» the page has no headings: the stories start inside
     // paragraphs («قصة الكندي: حدثني…»), so a chapter starts at each of these titles.
@@ -346,7 +346,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'المعلقات العشر',
     section: 'literature',
     description: 'مجلد يجمع أشهر قصائد الشعر الجاهلي: معلقات امرئ القيس وطرفة وزهير ولبيد وعمرو بن كلثوم وعنترة والحارث بن حلزة، ومعها قصائد الأعشى والنابغة وعبيد بن الأبرص.',
-    approved: false,
+    approved: true,
     author: JAHILI_POETS,
     source: { kind: 'volume', pieces: MUALLAQAT },
   },
@@ -355,7 +355,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'مقامات الحريري',
     section: 'literature',
     description: 'مقامات يرويها الحارث بن همام عن أبي زيد السروجي، الأديب المحتال الفصيح. من روائع النثر المسجوع في العربية.',
-    approved: false,
+    approved: true,
     author: AL_HARIRI,
     source: { kind: 'index', title: 'مقامات الحريري' },
   },
@@ -364,7 +364,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'طوق الحمامة',
     section: 'literature',
     description: 'رسالة ابن حزم في المحبة: معانيها وعلاماتها وأحوالها، بأخبار من الأندلس وأشعار، وتختم بفضل العفاف.',
-    approved: false,
+    approved: true,
     author: known('ibn-hazm'),
     source: { kind: 'index', title: 'طوق الحمامة' },
   },
@@ -375,7 +375,7 @@ export const CATALOG: CatalogBook[] = [
     section: 'travels',
     description:
       'يوميات رحلة من غرناطة إلى الحج: البحر وأهواله، والإسكندرية والقاهرة، والنيل والصحراء إلى عيذاب، ثم جدة ومكة والمدينة، فالعراق. وصف دقيق للمدن والطرق والناس.',
-    approved: false,
+    approved: true,
     author: known('ibn-jubayr'),
     // The Wikisource index links only 23 of the book's pages; the rest are listed here in the
     // order of the journey (checked by their dates). «الصفحة الأولى/الثانية» repeat the first two.
@@ -428,7 +428,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'رسالة ابن فضلان',
     section: 'travels',
     description: 'وصف سفارة من بغداد إلى بلاد الصقالبة على نهر الفولغا سنة 309هـ، وما رآه ابن فضلان من أحوال الترك والصقالبة والروس.',
-    approved: false,
+    approved: true,
     author: IBN_FADLAN,
     source: { kind: 'page', title: 'رحلة ابن فضلان', split: 2 },
   },
@@ -437,7 +437,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'أحسن التقاسيم في معرفة الأقاليم',
     section: 'travels',
     description: 'جغرافيا العالم الإسلامي كما رآها رحّالة طاف أقاليمه: البلدان والطرق والأسواق وعادات الناس.',
-    approved: false,
+    approved: true,
     author: AL_MUQADDASI,
     source: { kind: 'index', title: 'أحسن التقاسيم في معرفة الأقاليم' },
   },
@@ -447,7 +447,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'حي بن يقظان',
     section: 'science-thought',
     description: 'قصة فلسفية عن طفل ينشأ وحيدًا في جزيرة، فيتأمل الطبيعة حتى يصل إلى المعرفة بعقله. من أشهر القصص الفلسفية في التراث.',
-    approved: false,
+    approved: true,
     author: known('ibn-tufayl'),
     source: { kind: 'page', title: 'حي بن يقظان' },
   },
@@ -458,7 +458,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'المنقذ من الضلال',
     section: 'science-thought',
     description: 'سيرة الغزالي الفكرية بقلمه: شكّه ثم بحثه في علم الكلام والفلسفة والتصوف، حتى وصل إلى اليقين.',
-    approved: false,
+    approved: true,
     author: AL_GHAZALI,
     source: { kind: 'page', title: 'المنقذ من الضلال', split: 2 },
   },
@@ -467,7 +467,7 @@ export const CATALOG: CatalogBook[] = [
     title: 'الفهرست',
     section: 'science-thought',
     description: 'فهرس لكتب العرب وغيرهم حتى القرن الرابع الهجري وأخبار مؤلفيها، في عشر مقالات. صورة نادرة لحركة العلم والتأليف في بغداد.',
-    approved: false,
+    approved: true,
     author: IBN_AL_NADIM,
     source: { kind: 'index', title: 'الفهرست', split: 2, rename: { 'كتب هرمس في الصنعة:': 'كتب هرمس في الصنعة' } },
   },
