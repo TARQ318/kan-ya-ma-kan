@@ -76,6 +76,11 @@ describe('htmlToBlocks', () => {
     ]);
   });
 
+  test('drops a footnote number glued to the end of a sentence, but keeps numbers in the text', () => {
+    const html = wrap('<p>أقلهم حياء من الفرار.(1) وقال في الباب (2) من كتابه سنة (255)</p>');
+    expect(htmlToBlocks(html)).toEqual([{ kind: 'para', text: 'أقلهم حياء من الفرار. وقال في الباب (2) من كتابه سنة (255)' }]);
+  });
+
   test('drops the kashida (ـ) used to stretch words for print', () => {
     const html = wrap('<div class="abyat-sdr">عـفـتِ الـديـارُ</div><div class="abyat-ajz">بـمـنًـى</div>');
     expect(htmlToBlocks(html)).toEqual([{ kind: 'verse', text: 'عفتِ الديارُ … بمنًى' }]);

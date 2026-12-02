@@ -42,6 +42,7 @@ function tidy(text: string): string {
     .replace(/ /g, ' ')
     .replace(/\[\d+\]/g, '')
     .replace(/\(ص\s*\d+\)/g, '')
+    .replace(/(?<=[.،:؛!؟])\(\d{1,3}\)/g, '') // a footnote number glued to the end of a sentence
     .replace(/={2,}/g, '')
     .replace(/[←→]/g, ' ')
     .replace(/ـ/g, '') // kashida: print stretching, not text
