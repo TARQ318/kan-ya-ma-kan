@@ -41,3 +41,6 @@ yarn-error.log*
 /.e2e/
 !.env.example
 /.dev/
+
+# Wikisource pages fetched by scripts/books (re-downloadable)
+.cache/
