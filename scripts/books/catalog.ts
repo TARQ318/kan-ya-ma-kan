@@ -20,7 +20,13 @@ export type SectionSlug =
 
 export type Source = (
   /** One page; chapters start at headings of `split` or above (no `split`: the page is one chapter). */
-  | { kind: 'page'; title: string; split?: 2 | 3 }
+  | {
+      kind: 'page';
+      title: string;
+      split?: 2 | 3;
+      /** Section titles the page writes as plain paragraphs: a chapter starts at each (each must be there). */
+      headings?: string[];
+    }
   /** An index page: each page of the book it links to is a chapter (or several, with `split`). */
   | { kind: 'index'; title: string; split?: 2 | 3 }
   /** A book laid out unevenly: these pages in this order, each a chapter (or several, with `split`). */
@@ -81,7 +87,6 @@ const AL_HARIRI = author('al-hariri', 'الحريري', 516, 1122, 'القاسم
 const JAHILI_POETS = author('jahili-poets', 'شعراء المعلقات', null, null, 'شعراء من العصر الجاهلي، تقول الرواية إن قصائدهم عُلّقت لجودتها، وحفظها الرواة جيلًا بعد جيل.');
 const IBN_FADLAN = author('ibn-fadlan', 'ابن فضلان', null, null, 'أحمد بن فضلان، كاتب في سفارة الخليفة المقتدر إلى ملك الصقالبة سنة 309هـ، ودوّن ما رآه فيها.');
 const AL_MUQADDASI = author('al-muqaddasi', 'المقدسي', 380, 990, 'محمد بن أحمد المقدسي البشاري، جغرافي من بيت المقدس طاف أقاليم الإسلام ووصفها بعين شاهد.');
-const IBN_ABI_USAYBIA = author('ibn-abi-usaybia', 'ابن أبي أصيبعة', 668, 1270, 'أحمد بن القاسم بن أبي أصيبعة، طبيب من دمشق، كتب أول موسوعة في تراجم الأطباء.');
 const AL_GHAZALI = author('al-ghazali', 'الغزالي', 505, 1111, 'أبو حامد محمد الغزالي، عالم ومفكر من طوس، درّس في نظامية بغداد ثم اعتزل للتأمل والكتابة.');
 const IBN_AL_NADIM = author('ibn-al-nadim', 'ابن النديم', 385, 995, 'محمد بن إسحاق بن النديم، ورّاق من بغداد، جمع أخبار الكتب ومؤلفيها في «الفهرست».');
 
@@ -196,7 +201,32 @@ export const CATALOG: CatalogBook[] = [
     description: 'وصف لجزيرة العرب: جبالها وأوديتها ومياهها ومدنها وقبائلها. من أقدم ما كُتب عن جغرافيا الجزيرة بعين عالم من أهلها.',
     approved: false,
     author: known('al-hamdani'),
-    source: { kind: 'index', title: 'صفة جزيرة العرب' },
+    // One long page whose section titles are plain paragraphs.
+    source: {
+      kind: 'page',
+      title: 'صفة جزيرة العرب/الجزء الأول',
+      headings: [
+        'معرفة أفضل البلاد المعمورة',
+        'معرفة وضع هذه الجزيرة في المعمور',
+        'معرفة قسمة الأقاليم لهرمس الحكيم',
+        'معرفة قسمة الأقاليم لبطليموس',
+        'معرفة ما بعد الإقليم السابع',
+        'ما أتى عن بطليموس من تفصيل أجزاء شق الشمال',
+        'اختلاف الناس في العرض والطول',
+        'ما أتى عن بطليموس القلوذي في طبائع أهل العمران من الأرض',
+        'معرفة أطوال مدن العرب المشهورة وعروضها',
+        'صفة معمور الأرض',
+        'باب ما جاء عن ابن عباس',
+        'معرفة تفصيل هذه الجزيرة',
+        'صفة اليمن الخضراء',
+        'ذكر جزائر البحر',
+        'مدن اليمن التهامية',
+        'مدن اليمن النجدية',
+        'ما وقع باليمن من جبل السراة',
+        'أودية السراة',
+        'مآثر هذه المواضع',
+      ],
+    },
   },
   {
     slug: 'ayyam-al-arab',
@@ -296,10 +326,55 @@ export const CATALOG: CatalogBook[] = [
     slug: 'rihlat-ibn-jubayr',
     title: 'رحلة ابن جبير',
     section: 'travels',
-    description: 'يوميات رحلة من الأندلس إلى الحج، مرورًا بمصر والحجاز والعراق والشام وصقلية. وصف دقيق للمدن والطرق والمساجد.',
+    description:
+      'يوميات رحلة من غرناطة إلى الحج: البحر وأهواله، والإسكندرية والقاهرة، والنيل والصحراء إلى عيذاب، ثم جدة ومكة والمدينة، فالعراق. وصف دقيق للمدن والطرق والناس.',
     approved: false,
     author: known('ibn-jubayr'),
-    source: { kind: 'index', title: 'رحلة ابن جبير' },
+    // The Wikisource index links only 23 of the book's pages; the rest are listed here in the
+    // order of the journey (checked by their dates). «الصفحة الأولى/الثانية» repeat the first two.
+    source: {
+      kind: 'parts',
+      title: 'رحلة ابن جبير',
+      parts: [
+        'في الاندلس',
+        'أهوال البحر',
+        'البشرى بالسلامة',
+        'شهر ذي الحجة من السنة المذكورة',
+        'ذكر بعض أخبار الإسكندرية وآثاره',
+        'منار الإسكندرية',
+        'مناقب الإسكندرية',
+        'ذكر مصر والقاهرة',
+        'ذكر مشاهد أهل البيت رضي الله عنهم',
+        'مشاهد الشريفات رضي الله عنهن',
+        'ذكر مشاهد بعض أصحاب النبي',
+        'مشاهد الأئمة العلماء الزهاد',
+        'قلعة القاهرة',
+        'مارستان المجانين',
+        'مسجد ابن طولون',
+        'مآثر السلطان ومفاخره',
+        'معجزة البناء',
+        'روضة النيل',
+        'عدل صلاح الدين',
+        'شهر محرم سنة تسع وسبعين',
+        'ذكر ما استدرك خبره',
+        'رجع الذكر',
+        'ما اجتزنا من المواضع',
+        'مواقف خزي ومهانة',
+        'أحفل مراسي الدنيا',
+        'البحر الأحمر',
+        'جدة',
+        'الموحدون',
+        'مكة المكرمة',
+        'العمرة الرجبية',
+        'شهر رمضان المعظم',
+        'شهر شوال',
+        'شهر ذي القعدة',
+        'شهر ذي الحجة',
+        'الرحلة إلى المدينة',
+        'الرحلة إلى العراق',
+      ].map((name) => ({ page: `رحلة ابن جبير/${name}` })),
+      rename: { 'في الاندلس': 'في الأندلس' },
+    },
   },
   {
     slug: 'risalat-ibn-fadlan',
@@ -329,15 +404,8 @@ export const CATALOG: CatalogBook[] = [
     author: known('ibn-tufayl'),
     source: { kind: 'page', title: 'حي بن يقظان' },
   },
-  {
-    slug: 'uyun-al-anba',
-    title: 'عيون الأنباء في طبقات الأطباء',
-    section: 'science-thought',
-    description: 'تراجم الأطباء من أقدم العصور: حياتهم وعلاجاتهم وكتبهم، في أول موسوعة في تاريخ الطب. المتوفر في ويكي مصدر: المقدمة والأبواب الأولى.',
-    approved: false,
-    author: IBN_ABI_USAYBIA,
-    source: { kind: 'index', title: 'عيون الأنباء في طبقات الأطباء' },
-  },
+  // «عيون الأنباء في طبقات الأطباء» was left out (2026-12-02): Wikisource has only 8 of its
+  // 15 chapters, their indexes are mostly empty, and the import gave 4 pages.
   {
     slug: 'al-munqidh-min-al-dalal',
     title: 'المنقذ من الضلال',

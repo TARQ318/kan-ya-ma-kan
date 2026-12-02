@@ -51,8 +51,16 @@ export async function buildChapters(source: Source, ws: Wikisource, options: { q
 
   if (source.kind === 'page') {
     const page = await ws.page(source.title);
-    const blocks = htmlToBlocks(page.html);
-    chapters = source.split ? splitByHeadings(blocks, source.split, 'مقدمة') : [wholePage(lastPart(page.title), blocks)];
+    let blocks = htmlToBlocks(page.html);
+    let split = source.split;
+    if (source.headings) {
+      const titles = new Set(source.headings);
+      const missing = source.headings.find((h) => !blocks.some((b) => b.kind === 'para' && b.text === h));
+      if (missing) throw new Error(`ما لقينا العنوان «${missing}» في «${source.title}»`);
+      blocks = blocks.map((b) => (b.kind === 'para' && titles.has(b.text) ? { kind: 'heading', level: 2, text: b.text } : b));
+      split = 2;
+    }
+    chapters = split ? splitByHeadings(blocks, split, 'مقدمة') : [wholePage(lastPart(page.title), blocks)];
     sources = [{ title: page.title, url: pageUrl(page.title) }];
   } else if (source.kind === 'index') {
     const links = await ws.indexLinks(source.title);

@@ -168,6 +168,14 @@ describe('buildChapters', () => {
     ]);
   });
 
+  test('a page whose section titles are plain paragraphs is split at the titles given', async () => {
+    const ws = fakeWs({ صفة: `<p>بسم الله</p><p>صفة اليمن</p>${para(40, 'يمن')}<p>أودية السراة</p>${para(40, 'واد')}` });
+    const built = await buildChapters({ kind: 'page', title: 'صفة', headings: ['صفة اليمن', 'أودية السراة'] }, ws);
+    expect(built.chapters.map((c) => c.title)).toEqual(['صفة اليمن', 'أودية السراة']); // the short opening joins the first chapter
+    expect(built.chapters[1].text).toBe(Array(40).fill('واد').join(' '));
+    await expect(buildChapters({ kind: 'page', title: 'صفة', headings: ['غائب'] }, ws)).rejects.toThrow('ما لقينا العنوان «غائب» في «صفة»');
+  });
+
   test('fixes correct the source text, each where it is found exactly once', async () => {
     const ws = fakeWs({ البخلاء: `<h2>الأول</h2><p>قال {خير من أولئك} [القمر: 43] وسكت</p><h2>الثاني</h2>${para(5)}` });
     const built = await buildChapters(
