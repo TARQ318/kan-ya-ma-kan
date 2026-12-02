@@ -174,7 +174,12 @@ export const CATALOG: CatalogBook[] = [
     description: 'سير الخلفاء من أبي بكر الصديق إلى خلفاء بني العباس في زمن المؤلف، خليفةً خليفة، بأسلوب موجز.',
     approved: false,
     author: AL_SUYUTI,
-    source: { kind: 'page', title: 'تاريخ الخلفاء', split: 2 },
+    source: {
+      kind: 'page',
+      title: 'تاريخ الخلفاء',
+      split: 2,
+      fixes: [{ find: 'تاريخ الخلفاء\n\n[[::تصنيف:تاريخ الخلفاء:مطبوع| ]] … نزل نسخة مطبوعة\n\n', replace: '', why: 'العنوان وتصنيف الويكي ورابط التنزيل' }],
+    },
   },
   {
     slug: 'al-kamil-fil-tarikh',
@@ -289,7 +294,13 @@ export const CATALOG: CatalogBook[] = [
     description: 'رحلات السندباد البحري السبع كما ترويها «ألف ليلة وليلة»: جزر عجيبة وطيور عملاقة وتجارة ومغامرات في البحار، يرويها السندباد ليلة بعد ليلة.',
     approved: false,
     author: known('folk-tradition'),
-    source: { kind: 'page', title: 'ألف ليلة وليلة/السندباد البحري', split: 2 },
+    // The night numbers repeat (531–553, then 531–560) as on Wikisource; the story runs in order.
+    source: {
+      kind: 'page',
+      title: 'ألف ليلة وليلة/السندباد البحري',
+      split: 2,
+      fixes: [{ find: '<ألف ليلة وليلة\n\n', replace: '', why: 'رابط الرجوع لصفحة الكتاب في الويكي' }],
+    },
   },
   // الأدب والحكمة
   {
@@ -308,7 +319,27 @@ export const CATALOG: CatalogBook[] = [
     description: 'نوادر وأخبار عن البخلاء وحججهم الطريفة في الدفاع عن بخلهم. كتاب ساخر يرسم صورًا حية من مجتمع البصرة وبغداد.',
     approved: false,
     author: known('al-jahiz'),
-    source: { kind: 'page', title: 'البخلاء', split: 2 },
+    // After «قصة أهل البصرة من المسجديين» the page has no headings: the stories start inside
+    // paragraphs («قصة الكندي: حدثني…»), so a chapter starts at each of these titles.
+    source: {
+      kind: 'page',
+      title: 'البخلاء',
+      split: 2,
+      headings: [
+        'قصة زبيدة بن حميد',
+        'قصة ليلى الناعطية',
+        'قصة أحمد بن خلف',
+        'حديث خالد بن يزيد',
+        'قصة الحزامي',
+        'قصة الكندي',
+        'قصة محمد بن أبي المؤمل',
+        'قصة أسد بن جاني',
+        'قصة تمام بن جعفر',
+        'قصة ابن العقدى',
+        'رسالة أبي العاص بن عبد الوهاب بن عبد المجيد الثقفي إلى الثقفي',
+      ],
+      fixes: [{ find: 'النظّام «4» قال', replace: 'النظّام قال', why: 'رقم حاشية' }],
+    },
   },
   {
     slug: 'al-muallaqat-al-ashr',
@@ -438,6 +469,6 @@ export const CATALOG: CatalogBook[] = [
     description: 'فهرس لكتب العرب وغيرهم حتى القرن الرابع الهجري وأخبار مؤلفيها، في عشر مقالات. صورة نادرة لحركة العلم والتأليف في بغداد.',
     approved: false,
     author: IBN_AL_NADIM,
-    source: { kind: 'index', title: 'الفهرست', split: 2 },
+    source: { kind: 'index', title: 'الفهرست', split: 2, rename: { 'كتب هرمس في الصنعة:': 'كتب هرمس في الصنعة' } },
   },
 ];

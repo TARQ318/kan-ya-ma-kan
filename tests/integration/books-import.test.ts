@@ -176,6 +176,16 @@ describe('buildChapters', () => {
     await expect(buildChapters({ kind: 'page', title: 'صفة', headings: ['غائب'] }, ws)).rejects.toThrow('ما لقينا العنوان «غائب» في «صفة»');
   });
 
+  test('a title can open a paragraph («قصة فلان: …») or follow a sentence inside one', async () => {
+    const ws = fakeWs({
+      البخلاء: `<p>${Array(40).fill('أول').join(' ')}. قصة ابن العقدى</p>${para(40, 'عقدي')}<p>قصة أحمد بن خلف: ومن طياب البخلاء ${Array(40).fill('أحمد').join(' ')}</p><p>${Array(40).fill('آخر').join(' ')}. رسالة أبي العاص ${Array(40).fill('عاص').join(' ')}</p>`,
+    });
+    const built = await buildChapters({ kind: 'page', title: 'البخلاء', headings: ['قصة ابن العقدى', 'قصة أحمد بن خلف', 'رسالة أبي العاص'] }, ws);
+    expect(built.chapters.map((c) => c.title)).toEqual(['مقدمة', 'قصة ابن العقدى', 'قصة أحمد بن خلف', 'رسالة أبي العاص']);
+    expect(built.chapters[2].text).toBe(`ومن طياب البخلاء ${Array(40).fill('أحمد').join(' ')}\n\n${Array(40).fill('آخر').join(' ')}.`);
+    expect(built.chapters[3].text).toBe(Array(40).fill('عاص').join(' '));
+  });
+
   test('fixes correct the source text, each where it is found exactly once', async () => {
     const ws = fakeWs({ البخلاء: `<h2>الأول</h2><p>قال {خير من أولئك} [القمر: 43] وسكت</p><h2>الثاني</h2>${para(5)}` });
     const built = await buildChapters(

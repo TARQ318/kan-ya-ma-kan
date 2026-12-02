@@ -18,6 +18,17 @@ function withoutTitle(title: string, blocks: Block[]): Block[] {
   return blocks.slice(start);
 }
 
+/**
+ * Where a section title sits in a paragraph: the whole paragraph, its start («قصة فلان: …»),
+ * or after a sentence inside it («… إليه. رسالة فلان …»), or anywhere with a colon after it. -1 when it is not there.
+ */
+function titleAt(text: string, title: string): number {
+  if (text === title || text.startsWith(`${title}:`) || text.startsWith(`${title} `)) return 0;
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const inside = text.search(new RegExp(`[.:؟!] ${escaped}(?:[ :]|$)| ${escaped}:`));
+  return inside < 0 ? -1 : text.indexOf(title, inside);
+}
+
 /** A page as one chapter. */
 const wholePage = (title: string, blocks: Block[]): ChapterInput => ({ title, text: blocksToText(withoutTitle(title, blocks)) });
 
@@ -54,10 +65,18 @@ export async function buildChapters(source: Source, ws: Wikisource, options: { q
     let blocks = htmlToBlocks(page.html);
     let split = source.split;
     if (source.headings) {
-      const titles = new Set(source.headings);
-      const missing = source.headings.find((h) => !blocks.some((b) => b.kind === 'para' && b.text === h));
-      if (missing) throw new Error(`ما لقينا العنوان «${missing}» في «${source.title}»`);
-      blocks = blocks.map((b) => (b.kind === 'para' && titles.has(b.text) ? { kind: 'heading', level: 2, text: b.text } : b));
+      for (const title of source.headings) {
+        const at = blocks.findIndex((b) => b.kind === 'para' && titleAt(b.text, title) >= 0);
+        if (at < 0) throw new Error(`ما لقينا العنوان «${title}» في «${source.title}»`);
+        const text = blocks[at].text;
+        const start = titleAt(text, title);
+        const before = text.slice(0, start).trim();
+        const after = text.slice(start + title.length).replace(/^\s*:?\s*/, '');
+        const parts: Block[] = [{ kind: 'heading', level: 2, text: title }];
+        if (before) parts.unshift({ kind: 'para', text: before });
+        if (after) parts.push({ kind: 'para', text: after });
+        blocks = [...blocks.slice(0, at), ...parts, ...blocks.slice(at + 1)];
+      }
       split = 2;
     }
     chapters = split ? splitByHeadings(blocks, split, 'مقدمة') : [wholePage(lastPart(page.title), blocks)];
