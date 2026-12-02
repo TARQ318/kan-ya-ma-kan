@@ -3,6 +3,7 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { createTestDb, type TestDb } from '../helpers/test-db';
 import * as s from '@/lib/db/schema';
 import { seed } from '../../scripts/seed';
+import { saveChapters } from '@/lib/reading/chapters';
 import { searchTextFor } from '@/lib/library/search-text';
 
 let t: TestDb;
@@ -110,6 +111,26 @@ describe('seed', () => {
     for (const r of rows) {
       expect(r.normalized).toBe(searchTextFor(r));
     }
+  });
+
+  test('a book that already has text keeps its pages, source and status when the seed runs again', async () => {
+    await seed(t.db);
+    const [kalila] = await t.db.select().from(s.books).where(eq(s.books.slug, 'kalila-wa-dimna'));
+    const { pageCount } = await saveChapters(t.db, kalila.id, [{ title: 'باب', text: 'كلمة '.repeat(600) }]);
+    await t.db.update(s.books).set({ sourceName: 'ويكي مصدر', status: 'draft' }).where(eq(s.books.id, kalila.id));
+
+    await seed(t.db);
+    const [after] = await t.db.select().from(s.books).where(eq(s.books.id, kalila.id));
+    expect(after).toMatchObject({ pageCount, sourceName: 'ويكي مصدر', status: 'draft' });
+    expect(pageCount).toBeGreaterThan(0);
+    expect(await t.db.select().from(s.chapters).where(eq(s.chapters.bookId, kalila.id))).toHaveLength(1);
+  });
+
+  test('without sample books it writes the 8 sections and the authors only', async () => {
+    const result = await seed(t.db, { sampleBooks: false });
+    expect(result.books).toBe(0);
+    const counts = await countRows();
+    expect(counts).toEqual({ sections: 8, authors: result.authors, books: 0, search: 0 });
   });
 
   test('a re-run rewrites a stale book_search row', async () => {

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { COMING_SOON_BOOK } from './helpers/coming-soon-book';
 import { DRAFT_BOOK } from './helpers/draft-book';
 
 const notFound = async (page: Page) => {
@@ -25,14 +26,14 @@ test('a book page shows the cover, title, author with death years, section and d
 });
 
 test('the source and licence block is there', async ({ page }) => {
-  await page.goto('/books/kalila-wa-dimna');
+  await page.goto(`/books/${COMING_SOON_BOOK.slug}`);
   const block = page.getByRole('region', { name: 'المصدر والرخصة' });
   await expect(block).toBeVisible();
   await expect(block).toContainText('قريبًا');
 });
 
 test('«اقرأ الآن» is there but disabled, and says why, until the text arrives', async ({ page }) => {
-  await page.goto('/books/kalila-wa-dimna');
+  await page.goto(`/books/${COMING_SOON_BOOK.slug}`);
   const button = page.getByRole('button', { name: /اقرأ الآن/ });
   await expect(button).toHaveAttribute('aria-disabled', 'true');
   await expect(button).toContainText('قريبًا');
