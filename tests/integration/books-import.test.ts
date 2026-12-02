@@ -6,6 +6,7 @@ import { seed } from '../../scripts/seed';
 import { buildChapters } from '../../scripts/books/build';
 import type { CatalogBook } from '../../scripts/books/catalog';
 import { catalogTable, importBook, LICENSE, SOURCE_NAME } from '../../scripts/books/import';
+import { parseTanzil } from '../../scripts/books/quran';
 import { pageUrl, type Wikisource } from '../../scripts/books/wikisource';
 import { searchTextFor } from '@/lib/library/search-text';
 
@@ -165,6 +166,38 @@ describe('buildChapters', () => {
       { title: 'الحديث الأول', text: 'إنما الأعمال بالنيات' },
       { title: 'الحديث الثاني', text: 'بينما نحن جلوس' },
     ]);
+  });
+
+  test('fixes correct the source text, each where it is found exactly once', async () => {
+    const ws = fakeWs({ البخلاء: `<h2>الأول</h2><p>قال {خير من أولئك} [القمر: 43] وسكت</p><h2>الثاني</h2>${para(5)}` });
+    const built = await buildChapters(
+      { kind: 'page', title: 'البخلاء', split: 2, fixes: [{ find: '{خير من أولئك}', replace: '{خير من أولئكم}', why: 'القمر 43' }] },
+      ws,
+    );
+    expect(built.chapters[0].text).toBe('قال {خير من أولئكم} [القمر: 43] وسكت');
+  });
+
+  test('a fix that is not found, or found more than once, fails and names it', async () => {
+    const ws = fakeWs({ البخلاء: `<h2>الأول</h2>${para(5)}<h2>الثاني</h2>${para(5)}` });
+    const source = (find: string) => ({ kind: 'page' as const, title: 'البخلاء', split: 2 as const, fixes: [{ find, replace: 'x', why: '' }] });
+    await expect(buildChapters(source('غائب'), ws)).rejects.toThrow('التصحيح «غائب» لقيناه 0 مرة');
+    await expect(buildChapters(source('كلمة كلمة'), ws)).rejects.toThrow('التصحيح «كلمة كلمة» لقيناه 4 مرات');
+  });
+
+  test('a book that quotes the Qur’an says in its attribution that the ayahs were checked against Tanzil', async () => {
+    const ws = fakeWs({ البخلاء: `<h2>الأول</h2><p>قال {أكفاركم خير من أولئكم} [القمر: 43]</p><h2>الثاني</h2>${para(5)}` });
+    await run(book(), ws);
+    expect((await bookRow('al-bukhala')).attributionText).toBe(
+      'نُقل النص من «البخلاء» في ويكي مصدر، ونُسّق للقراءة في «كان يا ما كان». الآيات القرآنية مراجعة على مصحف مشروع تنزيل (tanzil.net).',
+    );
+  });
+
+  test('repairQuranRefs rewrites each ayah reference from the verified text, dropping one it cannot confirm', async () => {
+    const quran = parseTanzil('29|26|فآمن له لوط وقال إني مهاجر إلى ربي إنه هو العزيز الحكيم');
+    const ws = fakeWs({ البخلاء: `<h2>الأول</h2><p>{إني مهاجر إلى ربي} [العنكبوت: 2] و{إني مسافر إلى ربي} [العنكبوت: 26]</p><h2>الثاني</h2>${para(5)}` });
+    const built = await buildChapters({ kind: 'page', title: 'البخلاء', split: 2, repairQuranRefs: true }, ws, { quran });
+    expect(built.chapters[0].text).toBe('{إني مهاجر إلى ربي} [العنكبوت: 26] و{إني مسافر إلى ربي}');
+    expect(built.warnings.slice(0, 2)).toEqual(['«الأول»: شلنا مرجع ما تأكدنا منه: إني مسافر إلى ربي [العنكبوت: 26]', 'صححنا 1 مرجع آية من المصحف المدقق']);
   });
 
   test('an index with no pages of the book fails', async () => {

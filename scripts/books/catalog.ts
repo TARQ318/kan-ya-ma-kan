@@ -35,6 +35,16 @@ export type Source = (
    * marker and everything after it are left out (a modern commentary has rights; spec §3).
    */
   cutAt?: string;
+  /**
+   * Corrections to the source text, each checked against a verified reference (a Qur'an
+   * quotation against Tanzil, see docs/books/quran-check.md). Each `find` must occur exactly once.
+   */
+  fixes?: { find: string; replace: string; why: string }[];
+  /**
+   * The source's ayah references are unreliable (added by a later editor, many missing their
+   * last digit): rewrite each to the ayahs the quote is in, from the verified Tanzil text.
+   */
+  repairQuranRefs?: true;
 };
 
 export type CatalogBook = {
@@ -99,7 +109,12 @@ export const CATALOG: CatalogBook[] = [
     description: 'مختصر في السيرة النبوية، يبدأ بأخبار الأنبياء والعرب قبل البعثة، ثم يروي حياة النبي ﷺ ومغازيه في فصول قصيرة.',
     approved: false,
     author: IBN_ABD_AL_WAHHAB,
-    source: { kind: 'page', title: 'مختصر سيرة الرسول صلى الله عليه وسلم', split: 2 },
+    source: {
+      kind: 'page',
+      title: 'مختصر سيرة الرسول صلى الله عليه وسلم',
+      split: 2,
+      fixes: [{ find: '{ خير من أولئك }', replace: '{ خير من أولئكم }', why: 'القمر 43: «أولئكم» نقصت ميمها في النقل' }],
+    },
   },
   {
     slug: 'min-seerat-ibn-hisham',
@@ -156,7 +171,22 @@ export const CATALOG: CatalogBook[] = [
     description: 'أخبار فتح الشام في عهد أبي بكر وعمر: وصايا الخليفة للقادة، ومسير خالد بن الوليد، ومعارك دمشق وما بعدها، برواية قصصية. يُنسب إلى الواقدي.',
     approved: false,
     author: AL_WAQIDI,
-    source: { kind: 'index', title: 'فتوح الشام', split: 2 },
+    // The wiki editor's ayah references mostly lost their last digit; they are rebuilt from Tanzil.
+    source: {
+      kind: 'index',
+      title: 'فتوح الشام',
+      split: 2,
+      repairQuranRefs: true,
+      fixes: [
+        { find: 'مِنْكُمْ منكم}', replace: 'مِنْكُمْ}', why: 'النساء 59: «منكم» مكررة في النقل' },
+        { find: 'الْمُفْلِحُونَ} [المائدة: 5]', replace: 'الْمُفْلِحُونَ} [المجادلة: 22]', why: 'الآية في المجادلة 22، والمرجع غلط' },
+        {
+          find: 'لَشَدِيدٌ، وَمَا هِيَ مِنَ',
+          replace: 'لَشَدِيدٌ} [إبراهيم: 7]، {وَمَا هِيَ مِنَ',
+          why: 'آيتان في قوس واحد: «إن عذابي لشديد» إبراهيم 7، و«وما هي من الظالمين ببعيد» هود 83',
+        },
+      ],
+    },
   },
   // التاريخ العربي
   {

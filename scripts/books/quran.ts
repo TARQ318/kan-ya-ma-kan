@@ -103,12 +103,11 @@ const skeleton = (text: string) => letters(text).replace(/[اويء ]/g, '').rep
  * Same skeleton inside one ayah (or two in a row), and the quote starts and ends on whole
  * words of it, so a dropped letter at either end («أولئك» for «أولئكم») is not a variant.
  */
-function isVariant(quran: Quran, part: string): boolean {
+function isVariant(windows: string[], part: string): boolean {
   const shape = skeleton(part);
   const words = part.split(' ');
   const [first, last] = [skeleton(words[0]), skeleton(words[words.length - 1])];
-  for (let i = 0; i < quran.ayahs.length; i++) {
-    const window = quran.ayahs[i].text + (quran.ayahs[i + 1] ? ` ${quran.ayahs[i + 1].text}` : '');
+  for (const window of windows) {
     if (!skeleton(window).includes(shape)) continue;
     const shapes = letters(window).split(' ').map(skeleton);
     if (shapes.includes(first) && shapes.includes(last)) return true;
@@ -134,37 +133,108 @@ function closestAyah(quran: Quran, part: string): Ayah | null {
 }
 
 /**
- * A quote is right when each of its parts (cut at «…» or «...») appears word for word in the
- * verified text, and a variant when it only differs in spelling convention. Anything else is a
- * problem, shown next to the ayah it should be. Quotes under three words are too short to tell.
+ * A quote is right when each of its parts (cut at «…», «...» or «*») appears word for word in the
+ * verified text (in the ayahs its reference names, when it has one), and a variant when it only
+ * differs in spelling convention. Anything else, a wrong reference included, is a problem, shown
+ * next to the ayah it should be. Quotes under three words are too short to tell.
  */
 export function checkQuotes(quotes: Quote[], quran: Quran): { checked: number; problems: QuoteProblem[]; variants: QuoteProblem[] } {
   let checked = 0;
   const problems: QuoteProblem[] = [];
   const variants: QuoteProblem[] = [];
   const shapes = skeleton(quran.joined);
+  const everyWindow = quran.ayahs.map((a, i) => a.text + (quran.ayahs[i + 1] ? ` ${quran.ayahs[i + 1].text}` : ''));
   for (const { quote, ref } of quotes) {
     if (letters(quote).split(' ').length < MIN_WORDS) continue;
     checked++;
-    const parts = quote
-      .split(/\.{3}|…/)
-      .map(letters)
-      .filter((p) => p.split(' ').length >= 2);
-    if (parts.every((p) => quran.joined.includes(` ${p} `))) continue;
+    const parts = partsOf(quote);
+    const named = ref
+      ? Array.from({ length: ref.to - ref.from + 1 }, (_, i) => quran.byKey.get(`${ref.sura}:${ref.from + i}`)?.text)
+          .filter(Boolean)
+          .join(' ')
+      : null;
+    const haystack = named === null ? quran.joined : ` ${letters(named)} `;
+    if (parts.every((p) => haystack.includes(` ${p} `))) continue;
 
     let label: string | null = null;
     let expected: string | null = null;
     if (ref) {
-      label = refLabel(ref.sura, ref.from, ref.to);
-      const texts = Array.from({ length: ref.to - ref.from + 1 }, (_, i) => quran.byKey.get(`${ref.sura}:${ref.from + i}`)?.text);
-      expected = texts.filter(Boolean).join(' ') || null;
+      [label, expected] = [refLabel(ref.sura, ref.from, ref.to), named || null];
     } else {
       const ayah = closestAyah(quran, parts[0] ?? quote);
       if (ayah) [label, expected] = [refLabel(ayah.sura, ayah.aya), ayah.text];
     }
     const entry = { quote, ref: label, expected };
-    if (parts.every((p) => shapes.includes(skeleton(p)) && isVariant(quran, p))) variants.push(entry);
-    else problems.push(entry);
+    const variant =
+      named === null ? parts.every((p) => shapes.includes(skeleton(p)) && isVariant(everyWindow, p)) : !!named && parts.every((p) => isVariant([named], p));
+    (variant ? variants : problems).push(entry);
   }
   return { checked, problems, variants };
+}
+
+/** The words of a quote as parts of at least two words, cut at «…», «...» or «*». */
+const partsOf = (quote: string) =>
+  quote
+    .split(/\.{3}|…|\*/)
+    .map(letters)
+    .filter((p) => p.split(' ').length >= 2);
+
+/** Where a part sits, word for word or as a spelling variant: one ayah, or the end of one and the start of the next. */
+function placesOf(ayahs: Ayah[], part: string): { from: Ayah; to: Ayah }[] {
+  const places: { from: Ayah; to: Ayah }[] = [];
+  for (let i = 0; i < ayahs.length; i++) {
+    const next = ayahs[i + 1]?.sura === ayahs[i].sura ? ayahs[i + 1] : undefined;
+    const holds = (text: string) => ` ${letters(text)} `.includes(` ${part} `) || isVariant([text], part);
+    if (holds(ayahs[i].text)) places.push({ from: ayahs[i], to: ayahs[i] });
+    else if (next && holds(`${ayahs[i].text} ${next.text}`) && !holds(next.text)) places.push({ from: ayahs[i], to: next });
+  }
+  return places;
+}
+
+/**
+ * The ayahs a quote is in, inside the sura its reference names: where the given number is the
+ * start of the right one (a reference that lost its last digit), or the only place it is.
+ */
+function locate(quran: Quran, quote: string, ref: QuoteRef): QuoteRef | null {
+  const ayahs = quran.ayahs.filter((a) => a.sura === ref.sura);
+  let from: number | null = null;
+  let to = 0;
+  for (const part of partsOf(quote)) {
+    let places = placesOf(ayahs, part);
+    if (from === null) {
+      const likely = places.filter((p) => String(p.from.aya).startsWith(String(ref.from)));
+      places = likely.length ? likely : places;
+      if (places.length !== 1) return null;
+      [from, to] = [places[0].from.aya, places[0].to.aya];
+    } else {
+      const after = places.find((p) => p.from.aya >= to);
+      if (!after) return null;
+      to = after.to.aya;
+    }
+  }
+  return from === null ? null : { sura: ref.sura, from, to };
+}
+
+const REF_AFTER_QUOTE = new RegExp(String.raw`([{﴿]([^{}﴿﴾]+)[}﴾])(\s*[.،]?\s*)(${REF})`, 'g');
+
+/**
+ * Rewrites each reference written after a quote to the ayahs the quote is really in, checked
+ * against the verified text. A reference that cannot be confirmed is dropped rather than left wrong.
+ */
+export function repairRefs(text: string, quran: Quran): { text: string; repaired: number; dropped: string[] } {
+  let repaired = 0;
+  const dropped: string[] = [];
+  const out = text.replace(REF_AFTER_QUOTE, (whole, quoted: string, quote: string, gap: string, written: string, name: string, a: string, b?: string) => {
+    const sura = suraNumber(name);
+    const given = sura ? { sura, from: Number(a), to: b ? Number(b) : Number(a) } : null;
+    const found = given && locate(quran, quote, given);
+    if (!found) {
+      dropped.push(`${quote.trim()} ${written}`);
+      return quoted;
+    }
+    if (found.from === given.from && found.to === given.to) return whole;
+    repaired++;
+    return `${quoted}${gap}[${SURAS[found.sura - 1]}: ${found.from}${found.to !== found.from ? `-${found.to}` : ''}]`;
+  });
+  return { text: out, repaired, dropped };
 }

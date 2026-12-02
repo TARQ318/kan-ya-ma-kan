@@ -13,8 +13,9 @@ async function checkBook(db: Db, quran: Quran, bookId: number) {
     .where(eq(chapters.bookId, bookId))
     .orderBy(asc(chapters.position));
   const found = rows.flatMap((r) => findQuranQuotes(r.pages.join('\n\n')).map((q) => ({ ...q, chapter: r.title })));
-  const { checked, problems } = checkQuotes(found, quran);
-  return { found: found.length, checked, problems: problems.map((p) => ({ ...p, chapter: found.find((f) => f.quote === p.quote)?.chapter ?? '' })) };
+  const { checked, problems, variants } = checkQuotes(found, quran);
+  const withChapter = (list: typeof problems) => list.map((p) => ({ ...p, chapter: found.find((f) => f.quote === p.quote)?.chapter ?? '' }));
+  return { found: found.length, checked, problems: withChapter(problems), variants: withChapter(variants) };
 }
 
 // CLI: npx tsx --env-file=.env.local scripts/books/check-quran.ts [slug …]
@@ -33,22 +34,29 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/books/check-quran.ts'
       '# مراجعة الآيات القرآنية في الكتب',
       '',
       'كل آية منقولة بين {…} أو ﴿…﴾ قورنت حرفًا بحرف (بدون التشكيل) بنص القرآن المدقق من [مشروع تنزيل](https://tanzil.net). الآيات الأقصر من ثلاث كلمات ما تنفحص.',
+      '«اختلاف إملائي»: نفس الحروف برسم مختلف («تترا/تترى»، «كلما/كل ما»، «نعمة/نعمت»)، وهذا مقبول. «تحتاج مراجعة»: خطأ نقل أو مرجع غلط، ويتصحح في الكتالوج (`fixes`)، ومراجع «فتوح الشام» تنبني من جديد من المصحف المدقق (`repairQuranRefs`).',
       '',
-      '| الكتاب | آيات منقولة | فُحصت | مطابقة | تحتاج مراجعة |',
-      '|---|---|---|---|---|',
+      '| الكتاب | آيات منقولة | فُحصت | مطابقة | اختلاف إملائي | تحتاج مراجعة |',
+      '|---|---|---|---|---|---|',
     ];
     const details: string[] = [];
     for (const entry of entries) {
       const row = rows.find((r) => r.slug === entry.slug);
       if (!row) continue;
       const r = await checkBook(db, quran, row.id);
-      out.push(`| ${entry.title} | ${r.found} | ${r.checked} | ${r.checked - r.problems.length} | ${r.problems.length} |`);
-      console.log(`${r.problems.length ? '⚠' : '✓'} ${entry.title}: ${r.found} منقولة، ${r.checked} فُحصت، ${r.problems.length} تحتاج مراجعة`);
+      if (!r.found) continue;
+      const exact = r.checked - r.problems.length - r.variants.length;
+      out.push(`| ${entry.title} | ${r.found} | ${r.checked} | ${exact} | ${r.variants.length} | ${r.problems.length} |`);
+      console.log(`${r.problems.length ? '⚠' : '✓'} ${entry.title}: ${r.found} منقولة، ${r.checked} فُحصت، ${r.variants.length} إملائي، ${r.problems.length} تحتاج مراجعة`);
       if (r.problems.length) {
-        details.push('', `## ${entry.title}`);
+        details.push('', `## ${entry.title}: تحتاج مراجعة`);
         for (const p of r.problems) {
-          details.push('', `- «${p.chapter}»: {${p.quote}}${p.ref ? ` [${p.ref}]` : ''}`, `  - النص المدقق: ${p.expected ?? '(بدون مرجع، ما لقيناها في القرآن بهذا اللفظ)'}`);
+          details.push('', `- «${p.chapter}»: {${p.quote}}${p.ref ? ` [${p.ref}]` : ''}`, `  - النص المدقق: ${p.expected ?? '(ما لقيناها في القرآن بهذا اللفظ)'}`);
         }
+      }
+      if (r.variants.length) {
+        details.push('', `## ${entry.title}: اختلاف إملائي (مقبول)`, '');
+        for (const p of r.variants) details.push(`- «${p.chapter}»: {${p.quote}}${p.ref ? ` [${p.ref}]` : ''}`);
       }
     }
     writeFileSync('docs/books/quran-check.md', `${[...out, ...details].join('\n')}\n`);

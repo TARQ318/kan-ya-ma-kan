@@ -5,16 +5,22 @@ import { searchTextFor } from '@/lib/library/search-text';
 import { saveChapters } from '@/lib/reading/chapters';
 import type { Built } from './build';
 import type { CatalogBook } from './catalog';
+import { findQuranQuotes } from './quran';
 
 export const SOURCE_NAME = 'ويكي مصدر';
 export const LICENSE = 'النص في الملكية العامة، والنسخة الرقمية من ويكي مصدر برخصة المشاع الإبداعي CC BY-SA 4.0';
 
+/** Every quotation is checked by scripts/books/check-quran.ts and corrected through the catalog's `fixes`. */
+const QURAN_NOTE = 'الآيات القرآنية مراجعة على مصحف مشروع تنزيل (tanzil.net).';
+
 function attribution(entry: CatalogBook, built: Built): string {
+  const quotesQuran = built.chapters.some((c) => findQuranQuotes(c.text).length > 0);
+  const withNote = (text: string) => (quotesQuran ? `${text} ${QURAN_NOTE}` : text);
   if (entry.source.kind !== 'volume') {
-    return `نُقل النص من «${built.sources[0].title}» في ويكي مصدر، ونُسّق للقراءة في «كان يا ما كان».`;
+    return withNote(`نُقل النص من «${built.sources[0].title}» في ويكي مصدر، ونُسّق للقراءة في «كان يا ما كان».`);
   }
   const works = [...new Set(entry.source.pieces.map((p) => p.work))];
-  return `مجلد من إعداد «كان يا ما كان»، جُمعت نصوصه كما هي من ويكي مصدر: ${works.join('، ')}.`;
+  return withNote(`مجلد من إعداد «كان يا ما كان»، جُمعت نصوصه كما هي من ويكي مصدر: ${works.join('، ')}.`);
 }
 
 /**

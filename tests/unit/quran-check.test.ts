@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkQuotes, findQuranQuotes, parseTanzil, suraNumber } from '../../scripts/books/quran';
+import { checkQuotes, findQuranQuotes, parseTanzil, repairRefs, suraNumber } from '../../scripts/books/quran';
 
 const QURAN = parseTanzil(
   [
@@ -79,7 +79,57 @@ describe('checkQuotes', () => {
     ]);
   });
 
+  test('right words under a wrong reference are a problem, shown next to the ayah the reference names', () => {
+    expect(checkQuotes(findQuranQuotes('{إني مهاجر إلى ربي} [الذاريات: 35]'), QURAN).problems).toEqual([
+      { quote: 'إني مهاجر إلى ربي', ref: 'الذاريات 35', expected: 'فأخرجنا من كان فيها من المؤمنين' },
+    ]);
+    expect(checkQuotes(findQuranQuotes('{واذكروا نعمة الله عليكم} [آل عمران: 10]'), QURAN).problems).toEqual([
+      { quote: 'واذكروا نعمة الله عليكم', ref: 'آل عمران 10', expected: null },
+    ]);
+  });
+
+  test('a spelling variant under its right reference is still a variant', () => {
+    const result = checkQuotes(findQuranQuotes('{واذكروا نعمة الله عليكم} [آل عمران: 103]'), QURAN);
+    expect(result.problems).toEqual([]);
+    expect(result.variants).toHaveLength(1);
+  });
+
+  test('«*» between two ayahs cuts a quote like «…»', () => {
+    expect(checkQuotes(findQuranQuotes('{فأخرجنا من كان فيها من المؤمنين*فما وجدنا فيها غير بيت} [الذاريات: 35-36]'), QURAN).problems).toEqual([]);
+  });
+
   test('one- or two-word quotes are too short to check and are skipped', () => {
     expect(checkQuotes(findQuranQuotes('{ربي} {إلى ربي}'), QURAN)).toEqual({ checked: 0, problems: [], variants: [] });
+  });
+});
+
+describe('repairRefs', () => {
+  test('a reference that lost its last digit is rewritten to the ayahs the quote is in', () => {
+    const { text, repaired, dropped } = repairRefs('قال {إِنِّي مُهَاجِرٌ إِلَى رَبِّي} [العنكبوت: 2] ثم', QURAN);
+    expect(text).toBe('قال {إِنِّي مُهَاجِرٌ إِلَى رَبِّي} [العنكبوت: 26] ثم');
+    expect([repaired, dropped]).toEqual([1, []]);
+  });
+
+  test('a quote over two ayahs, cut with «*», gets the span', () => {
+    expect(repairRefs('{فأخرجنا من كان فيها من المؤمنين*فما وجدنا فيها غير بيت} (الذاريات 3)', QURAN).text).toBe(
+      '{فأخرجنا من كان فيها من المؤمنين*فما وجدنا فيها غير بيت} [الذاريات: 35-36]',
+    );
+  });
+
+  test('a right reference and a quote without one are left as they are', () => {
+    const text = '{إني مهاجر إلى ربي} [العنكبوت: 26] و{فما وجدنا فيها غير بيت}';
+    expect(repairRefs(text, QURAN)).toEqual({ text, repaired: 0, dropped: [] });
+  });
+
+  test('a spelling variant is still found', () => {
+    expect(repairRefs('{واذكروا نعمة الله عليكم إذ كنتم أعداء} [آل عمران: 10]', QURAN).text).toBe(
+      '{واذكروا نعمة الله عليكم إذ كنتم أعداء} [آل عمران: 103]',
+    );
+  });
+
+  test('a reference that cannot be confirmed is dropped rather than left wrong', () => {
+    const { text, dropped } = repairRefs('قال {إني مسافر إلى ربي} [العنكبوت: 2]، ثم', QURAN);
+    expect(text).toBe('قال {إني مسافر إلى ربي}، ثم');
+    expect(dropped).toEqual(['إني مسافر إلى ربي [العنكبوت: 2]']);
   });
 });
