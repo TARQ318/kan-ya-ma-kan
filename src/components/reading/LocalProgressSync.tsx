@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { riyadhDay } from '@/lib/reading/day';
-import { loadLocal, markImported } from '@/lib/reading/local-store';
+import { clearLocal, loadLocal } from '@/lib/reading/local-store';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 let sending = false;
@@ -31,7 +31,9 @@ export function LocalProgressSync({ userId }: { userId: string }) {
       body: JSON.stringify({ books: books.slice(0, 500), days: days.slice(-800) }),
     })
       .then((res) => {
-        if (res.ok) markImported(userId);
+        // Moved, not copied: once the account has it, nothing stays behind for the next person on
+        // this browser, and no other account can import it (security audit run-1).
+        if (res.ok) clearLocal();
       })
       .catch(() => {
         // Offline: try again on the next page.

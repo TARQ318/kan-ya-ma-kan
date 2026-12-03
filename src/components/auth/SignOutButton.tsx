@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth/client';
+import { clearLocal } from '@/lib/reading/local-store';
 
 export function SignOutButton() {
   const router = useRouter();
@@ -11,6 +12,8 @@ export function SignOutButton() {
   async function signOut() {
     setPending(true);
     await authClient.signOut();
+    // Guest reading left in this browser belongs to whoever just signed out (security audit run-1).
+    clearLocal();
     router.push('/');
     router.refresh();
   }
