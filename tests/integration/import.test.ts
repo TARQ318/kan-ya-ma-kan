@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { and, eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { riyadhDay } from '@/lib/reading/day';
 import { createTestDb, type TestDb } from '../helpers/test-db';
 import * as s from '@/lib/db/schema';
 import { seed } from '../../scripts/seed';
@@ -75,6 +77,18 @@ describe('importGuestProgress', () => {
     expect({ progress: (await progressOf('u3')).page, days: await daysOf('u3'), shelves: await shelvesOf('u3') }).toEqual(first);
     expect(first.shelves).toEqual(['finished']);
   });
+
+  test('the database work does not grow with what the browser sends (security audit run-1)', async () => {
+    let statements = 0;
+    const counted = drizzle(t.client, { schema: s, logger: { logQuery: () => void (statements += 1) } });
+    const days = Array.from({ length: 732 }, (_, i) => ({ day: riyadhDay(new Date(NOW.getTime() - i * 86_400_000)), pages: 1 }));
+    const books = [{ slug: 'kalila-wa-dimna', page: 2 }, ...Array.from({ length: 499 }, (_, i) => ({ slug: `no-such-${i}`, page: 1 }))];
+    await t.db.insert(s.user).values({ id: 'u4', name: 'u4', email: 'u4@example.com' });
+    await importGuestProgress(counted, 'u4', { books, days }, NOW);
+    expect(statements).toBeLessThan(20);
+    expect((await daysOf('u4')).length).toBe(732);
+    expect((await progressOf('u4')).page).toBe(2);
+  });
 });
 
 describe('guestImportSchema', () => {
@@ -92,6 +106,7 @@ describe('guestImportSchema', () => {
     expect(parse({ ...ok, days: [{ day: '2026-12-10', pages: 0 }] })).toBe(false);
     expect(parse({ ...ok, days: [{ day: '2026-12-10', pages: 1001 }] })).toBe(false);
     expect(parse({ ...ok, days: [{ day: 'yesterday', pages: 1 }] })).toBe(false);
+    expect(parse({ ...ok, days: [{ day: '2026-02-30', pages: 1 }] })).toBe(false); // not a calendar day
     expect(parse({ ...ok, books: [{ slug: 'x', page: 0 }] })).toBe(false);
   });
 

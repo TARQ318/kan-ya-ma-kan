@@ -67,8 +67,12 @@ export function createAuth(deps: AuthDeps) {
         await email.send(verificationEmail(user.email, user.name, url));
       },
     },
-    socialProviders: deps.google ? { google: { clientId: deps.google.clientId, clientSecret: deps.google.clientSecret } } : {},
-    account: { accountLinking: { enabled: true, trustedProviders: ['google'] } },
+    // Google signs in (and links to an account with the same email) only when Google itself says the
+    // email is verified; it is not a trusted provider that skips that check.
+    socialProviders: deps.google
+      ? { google: { clientId: deps.google.clientId, clientSecret: deps.google.clientSecret, requireEmailVerification: true } }
+      : {},
+    account: { accountLinking: { enabled: true } },
 
     session: { expiresIn: 30 * DAY, updateAge: DAY },
 
@@ -81,6 +85,8 @@ export function createAuth(deps: AuthDeps) {
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 3 },
         '/request-password-reset': { window: 600, max: 3 },
+        // Anyone can ask for a link again; it sends email, so it gets the same budget as a reset.
+        '/send-verification-email': { window: 600, max: 3 },
         // Takes the password, so it gets the same guard as sign-in.
         '/delete-user': { window: 60, max: 5 },
       },
@@ -117,6 +123,11 @@ export function createAuth(deps: AuthDeps) {
         }
         if (typeof body?.email !== 'string') return;
         const normalized = normalizeEmail(body.email);
+        // An address is owned by whoever verifies it, not by whoever typed it first: a new sign-up
+        // replaces an account that was never verified (its password, sessions and links go with it).
+        if (ctx.path === '/sign-up/email') {
+          await db.delete(schema.user).where(and(eq(schema.user.email, normalized), eq(schema.user.emailVerified, false)));
+        }
 
         return { context: { body: { ...body, email: normalized } } };
       }),

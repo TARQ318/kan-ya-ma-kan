@@ -50,5 +50,5 @@ export function googleErrorMessage(code: string): string {
 
 /** An email account exists but was never confirmed, so Google can't be linked to it yet. */
 export function isGoogleUnverified(code: string): boolean {
-  return code === 'account not linked' || code === 'unable_to_link_account' || code === 'email_not_verified';
+  return ['account not linked', 'account_not_linked', 'unable_to_link_account', 'email_not_verified'].includes(code);
 }

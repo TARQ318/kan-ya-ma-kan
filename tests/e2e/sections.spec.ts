@@ -21,7 +21,7 @@ test('/sections lists all eight, in order, each with its rule and book count', a
   const arab = page.getByRole('link', { name: /التاريخ العربي/ });
   await expect(arab).toHaveAttribute('href', '/sections/arab-history');
   await expect(arab).toContainText('العرب قبل الإسلام، والقبائل والأنساب، وجزيرة العرب وأيامها');
-  await expect(arab).toContainText('كتابان');
+  await expect(arab).toContainText(/(كتاب واحد|كتابان|\d+ كتب|\d+ كتابًا)$/); // the count grows with the library
 });
 
 test('a section page shows its name, rule and books', async ({ page }) => {

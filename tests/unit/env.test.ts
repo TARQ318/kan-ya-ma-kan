@@ -37,6 +37,11 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...without('RESEND_API_KEY'), EMAIL_TRANSPORT: 'resend' })).toThrow(/RESEND_API_KEY/);
   });
 
+  test('the live deployment must be served over https (cookies and same-origin checks rely on it)', () => {
+    expect(() => parseEnv({ ...valid, VERCEL_ENV: 'production', BETTER_AUTH_URL: 'http://kanyamakan.example' })).toThrow(/BETTER_AUTH_URL/);
+    expect(parseEnv({ ...valid, VERCEL_ENV: 'production', BETTER_AUTH_URL: 'https://kanyamakan.example' }).BETTER_AUTH_URL).toBe('https://kanyamakan.example');
+  });
+
   test('refuses the memory email transport on the live Vercel deployment', () => {
     expect(() => parseEnv({ ...valid, VERCEL_ENV: 'production', EMAIL_TRANSPORT: 'memory' })).toThrow(/EMAIL_TRANSPORT/);
   });

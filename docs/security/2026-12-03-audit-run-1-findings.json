@@ -1,0 +1,418 @@
+[
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "api/reading/import:importGuestProgress:per-request-statement-fanout-without-rate-limit",
+    "title": "A repeatable guest-progress import runs about 1,300 sequential DB statements per request with no server-side rate limit or once-only check",
+    "description": "Any verified account can replay POST /api/reading/import (a script sets Origin itself). Up to 500 slugs and ~732 valid days become one awaited statement each inside one transaction on one pooled connection: about 1,320-1,345 statements (~800 writes) per request versus ~9 for a progress POST. ON CONFLICT DO UPDATE with greatest() still writes new row versions on every replay. The once-only guard is client-side only and no rate limit covers /api/reading/*. Impact is on operator-owned Neon compute/WAL and the 10-connection pool; no other user data is reachable.",
+    "claimed_root_cause": "importGuestProgress issues one statement per client-supplied item with unconditional upserts, and the server never records that an account already imported or limits per-user call frequency.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/app/api/reading/import/route.ts",
+        "line": 7,
+        "scope": "POST /api/reading/import",
+        "description": "Route reachable by any client holding a verified session cookie."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/lib/reading/import.ts",
+        "line": 45,
+        "scope": "importGuestProgress transaction",
+        "description": "One interactive transaction holds a single pooled connection for every sequential statement."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/lib/reading/import.ts",
+        "line": 47,
+        "scope": "per-slug getReadableBook",
+        "description": "One or two SELECTs per distinct slug, up to 500."
+      },
+      {
+        "kind": "sink",
+        "file": "src/lib/reading/import.ts",
+        "line": 67,
+        "scope": "per-day daily_activity upsert",
+        "description": "One awaited upsert per distinct day, about 732 writes per replayed request."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/components/reading/LocalProgressSync.tsx",
+        "line": 17,
+        "description": "The once-per-account guard exists only in the browser."
+      },
+      {
+        "file": "src/lib/auth/server.ts",
+        "line": 75,
+        "description": "The only rate limiter covers /api/auth/* paths."
+      },
+      {
+        "file": "src/lib/db/client.ts",
+        "line": 14,
+        "description": "Pool max 10 per instance; each import holds one connection for its whole transaction."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally.",
+      "Vercel Firewall rules, function concurrency and Neon plan limits (compute hours, behaviour at quota) are not source-visible."
+    ],
+    "validation_plan": {
+      "local": "Integration test with a counting Drizzle logger: call importGuestProgress twice with 500 slugs and 732 valid days for one dummy user; expect ~1,300 statements on each call today. After the fix the second call is rejected or does O(1) work.",
+      "deployment": "Owner checks Vercel Firewall rules for /api/* and the Neon plan limits; no load testing."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "kymk-auth-email-send-endpoints-per-ip-only-quota",
+    "title": "Email-sending auth endpoints are limited only per IP, so one client can use up the 100/day Resend quota or flood a user inbox",
+    "description": "/send-verification-email (any existing unverified user), /request-password-reset (any existing user) and repeat /sign-up/email (mails the existing owner) are throttled only by Better Auth per-(IP, path) buckets. send-verification-email defaults to 3/60 s per IP, so one IP can exceed a 100/day provider quota in about 34 minutes; after that every user verification and reset email fails for the day. No per-recipient or global daily cap exists in the app.",
+    "claimed_root_cause": "The rate-limit key is ip|path only and the Resend sender has no daily counter, so any anonymous client can spend the shared outgoing-email quota at the per-IP rate.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/app/api/auth/[...all]/route.ts",
+        "line": 8,
+        "scope": "POST /api/auth/*",
+        "description": "Anonymous POSTs; BotID covers only sign-up and sign-in on Vercel."
+      },
+      {
+        "kind": "propagation",
+        "file": "node_modules/better-auth/dist/api/rate-limiter/index.mjs",
+        "line": 248,
+        "scope": "resolveRateLimitConfig",
+        "description": "Bucket key is client IP plus path; the recipient email is never part of it."
+      },
+      {
+        "kind": "propagation",
+        "file": "node_modules/better-auth/dist/api/routes/email-verification.mjs",
+        "line": 111,
+        "scope": "sendVerificationEmail without session",
+        "description": "Each allowed request mails the unverified user again."
+      },
+      {
+        "kind": "sink",
+        "file": "src/lib/email/sender.ts",
+        "line": 17,
+        "scope": "createResendSender.send",
+        "description": "Every request spends one email of the shared provider quota; errors are thrown."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/lib/auth/server.ts",
+        "line": 80,
+        "description": "customRules are per path only, with no rule keyed by recipient."
+      },
+      {
+        "file": "docs/PROGRESS.md",
+        "line": 111,
+        "description": "Records the Resend free plan as 100 emails/day."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally.",
+      "The Resend plan quota and its behaviour when exhausted are provider facts; the account does not exist yet."
+    ],
+    "validation_plan": {
+      "local": "Integration test with the memory sender: sign up one unverified address, call /send-verification-email from 40 different x-forwarded-for values (3 each); expect ~120 messages to one recipient today and at most the per-recipient cap after the fix.",
+      "deployment": "Owner reads the Resend plan limits in the dashboard; observe only."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "kymk-auth-google-trusted-provider-ignores-email-verified",
+    "title": "Google is a trusted provider, so a Google identity with email_verified=false links to and signs in as an existing verified user with the same email",
+    "description": "server.ts lists google in accountLinking.trustedProviders, which makes Better Auth skip the provider email_verified requirement when it implicitly links a Google sign-in to an existing user found by email, then creates a session for that user. The Google provider also has no requireEmailVerification, so an unverified Google email registers a new account with a session. Exploitability depends on whether Google issues ID tokens with email_verified=false for an address the holder does not control.",
+    "claimed_root_cause": "trustedProviders [\"google\"] waives the email_verified check for implicit linking, and the provider is configured without requireEmailVerification.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/app/api/auth/[...all]/route.ts",
+        "line": 7,
+        "scope": "GET /api/auth/callback/google",
+        "description": "Public Google OAuth callback (POST /sign-in/social with idToken follows the same path)."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/lib/auth/server.ts",
+        "line": 71,
+        "scope": "account.accountLinking",
+        "description": "trustedProviders: [\"google\"]."
+      },
+      {
+        "kind": "propagation",
+        "file": "node_modules/better-auth/dist/oauth2/link-account.mjs",
+        "line": 172,
+        "scope": "handleOAuthUserInfo implicit-link guard",
+        "description": "Refuses only when !isTrustedProvider && !emailVerified, so a trusted Google identity with emailVerified=false passes."
+      },
+      {
+        "kind": "sink",
+        "file": "node_modules/better-auth/dist/oauth2/link-account.mjs",
+        "line": 373,
+        "scope": "handleOAuthUserInfo session",
+        "description": "Creates a session for the existing user."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "node_modules/@better-auth/core/src/social-providers/google.ts",
+        "line": 230,
+        "description": "ID token issuer and audience are checked; email_verified is not."
+      },
+      {
+        "file": "src/lib/auth/server.ts",
+        "line": 70,
+        "description": "Google provider configured without requireEmailVerification."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally.",
+      "Identity-provider fact: whether Google issues tokens with email_verified=false carrying an address the holder does not control."
+    ],
+    "validation_plan": {
+      "local": "Test-only createAuth with a stubbed Google getUserInfo returning emailVerified=false for an existing verified email; expect a session today and OAUTH_LINK_ERROR after removing google from trustedProviders and setting requireEmailVerification.",
+      "deployment": "Owner checks with a Google test account they control whether email_verified=false tokens are ever issued; never against another person."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "kymk-auth-ratelimit-trusts-client-x-forwarded-for",
+    "title": "The auth rate limiter keys on the raw X-Forwarded-For value, so per-IP limits on sign-in and password reset hold only if the edge overwrites that header",
+    "description": "Rate limiting is enabled without advanced.ipAddress, so Better Auth reads only x-forwarded-for. A single client-supplied value is trusted as the IP (a fresh bucket per spoofed IP, unlimited password guessing); a multi-hop value falls back to one shared \"no-trusted-ip\" bucket per path (anyone can lock everyone out of sign-in). Vercel documents overwriting the header, which would close both cases; that is a deployment fact.",
+    "claimed_root_cause": "createAuth never tells Better Auth which client-address header to trust, so the limit key comes from the default x-forwarded-for.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/app/api/auth/[...all]/route.ts",
+        "line": 8,
+        "scope": "POST /api/auth/sign-in/email",
+        "description": "Attacker controls all request headers."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/lib/auth/server.ts",
+        "line": 75,
+        "scope": "createAuth rateLimit",
+        "description": "Enabled without advanced.ipAddress."
+      },
+      {
+        "kind": "propagation",
+        "file": "node_modules/@better-auth/core/src/utils/ip.ts",
+        "line": 351,
+        "scope": "getIPFromHeader",
+        "description": "Single value accepted as given; multi-hop returns null."
+      },
+      {
+        "kind": "sink",
+        "file": "node_modules/better-auth/dist/api/rate-limiter/index.mjs",
+        "line": 248,
+        "scope": "rate-limit key",
+        "description": "key = (ip ?? \"no-trusted-ip\") + path decides allow or refuse."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/lib/auth/server.ts",
+        "line": 81,
+        "description": "/sign-in/email 5 per 60 s depends on the key."
+      },
+      {
+        "file": "tests/integration/auth.test.ts",
+        "line": 147,
+        "description": "The 429 is keyed per supplied x-forwarded-for value."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally.",
+      "Deployment fact: whether the Vercel edge always replaces a client X-Forwarded-For with one connecting IP."
+    ],
+    "validation_plan": {
+      "local": "Repeat the sign-in rate-limit test with a different single x-forwarded-for per attempt (expect no 429 today), then with advanced.ipAddress.ipAddressHeaders set to a platform header (expect 429 on the 6th).",
+      "deployment": "Owner sends 4 password-reset requests with different X-Forwarded-For values to a preview and checks which keys the rate_limit table recorded."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "kymk-auth-unverified-signup-password-survives-owner-verification",
+    "title": "Account pre-registration: a password set by someone who never verified the email still works after the real owner verifies it",
+    "description": "Anyone can sign up with a victim email and an attacker password; Better Auth stores it on an unverified user. The real owner's later sign-up hits the duplicate branch, which silently drops the owner's password, and the UI sends the owner to /auth/check-email whose resend button mails a verification link for the attacker-created user. Clicking it verifies the email and auto-signs the owner in without rotating the credential, so the attacker's password keeps working: a 30-day session on the account the owner now uses (reading data, name, deletion).",
+    "claimed_root_cause": "The credential is bound at sign-up by whoever registers first, and verification promotes that user without removing or replacing a password set before the email was proven.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/app/api/auth/[...all]/route.ts",
+        "line": 8,
+        "scope": "POST /api/auth/sign-up/email",
+        "description": "Attacker registers the victim email with a chosen password."
+      },
+      {
+        "kind": "propagation",
+        "file": "node_modules/better-auth/dist/api/routes/sign-up.mjs",
+        "line": 195,
+        "scope": "signUpEmail duplicate branch",
+        "description": "The owner's later sign-up gets the generic success and their password is discarded."
+      },
+      {
+        "kind": "propagation",
+        "file": "node_modules/better-auth/dist/api/routes/email-verification.mjs",
+        "line": 287,
+        "scope": "verifyEmail",
+        "description": "Owner click sets emailVerified=true and auto-signs in; the credential is untouched."
+      },
+      {
+        "kind": "sink",
+        "file": "node_modules/better-auth/dist/api/routes/sign-in.mjs",
+        "line": 355,
+        "scope": "signInEmail",
+        "description": "Attacker password verifies and the verified gate now passes: session on the owner's account."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/lib/auth/server.ts",
+        "line": 44,
+        "description": "requireEmailVerification enables the generic duplicate response that drops the second password."
+      },
+      {
+        "file": "src/lib/auth/server.ts",
+        "line": 64,
+        "description": "autoSignInAfterVerification makes the click look like a normal new account."
+      },
+      {
+        "file": "src/app/auth/check-email/CheckEmail.tsx",
+        "line": 31,
+        "description": "Resend calls the unauthenticated /send-verification-email."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally.",
+      "Needs the owner to verify the address within the link lifetime instead of resetting the password."
+    ],
+    "validation_plan": {
+      "local": "Integration test: attacker sign-up, owner sign-up with the same email, resend verification, open the link, then sign in with the attacker password; expect 200 today and 401 after the fix.",
+      "deployment": "Owner repeats the flow on a local dev server with an e2e address and /dev/mailbox; never on production."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "src/lib/auth/input.ts:safeNext:dot-segment-protocol-relative-redirect",
+    "title": "safeNext turns dot-segment paths such as \"/.//evil.example\" into the protocol-relative \"//evil.example\" (open redirect)",
+    "description": "safeNext validates the raw input, resolves it against a placeholder origin and returns the normalised pathname. URL dot-segment removal turns \"/.//evil.example\", \"/%2e//evil.example\" and \"/a/..//evil.example\" into \"//evil.example\". /auth/verified redirects there when a session exists, the sign-in form router.push()es there after a successful sign-in, and the «تابع كزائر» link renders it as href. Google callbacks (Better Auth rejects \"//\") and the email chains (second safeNext pass) are not affected.",
+    "claimed_root_cause": "safeNext returns the parser-normalised pathname without re-checking that it does not start with \"//\".",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/app/auth/verified/page.tsx",
+        "line": 15,
+        "scope": "/auth/verified next parameter",
+        "description": "Attacker-controlled next on a public page."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/lib/auth/input.ts",
+        "line": 50,
+        "scope": "safeNext",
+        "description": "new URL drops the single-dot segment; the origin check passes."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/lib/auth/input.ts",
+        "line": 52,
+        "scope": "safeNext",
+        "description": "Returns \"//evil.example\"."
+      },
+      {
+        "kind": "sink",
+        "file": "src/app/auth/verified/page.tsx",
+        "line": 23,
+        "scope": "/auth/verified redirect",
+        "description": "redirect(\"//evil.example\") sends the browser off-site."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/app/auth/sign-in/SignInForm.tsx",
+        "line": 46,
+        "description": "router.push(next) after a successful sign-in."
+      },
+      {
+        "file": "src/components/auth/GuestLink.tsx",
+        "line": 9,
+        "description": "guestDestination output rendered as the «تابع كزائر» href."
+      },
+      {
+        "file": "tests/unit/auth-input.test.ts",
+        "line": 12,
+        "description": "No dot-segment cases are tested."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally."
+    ],
+    "validation_plan": {
+      "local": "Add \"/.//evil.example\", \"/%2e//evil.example\" and \"/a/..//evil.example\" to the safeNext table expecting \"/my\"; they fail today and pass after the fix.",
+      "deployment": "Owner opens /auth/verified?next=/.//evil.example while signed in on a preview and checks the redirect target in DevTools."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "src/lib/reading/local-store.ts:guest-progress-kept-after-import-reimported-into-next-account",
+    "title": "Guest reading record stays in the browser after it is imported and is imported again into the next account that signs in there",
+    "description": "After a successful import LocalProgressSync only calls markImported(userId), keeping every book and day in localStorage. Sign-out does not clear it (only account deletion does). A later signed-out visitor on that browser sees the record on the homepage, and when a different account signs in the guard importedFor !== userId passes and the record is imported under that account. Anyone with access to the browser can also plant entries that land in the next account.",
+    "claimed_root_cause": "importedFor is used as a per-account marker instead of removing the guest record after it moves into an account, and sign-out does not clear it.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/components/reader/ReaderIsland.tsx",
+        "line": 54,
+        "scope": "ReaderIsland signed-out page effect",
+        "description": "Guest reading is saved to localStorage."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/components/reading/LocalProgressSync.tsx",
+        "line": 17,
+        "scope": "LocalProgressSync guard",
+        "description": "Skips only the same account id."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/components/reading/LocalProgressSync.tsx",
+        "line": 28,
+        "scope": "LocalProgressSync",
+        "description": "POSTs the record to /api/reading/import as the current account."
+      },
+      {
+        "kind": "sink",
+        "file": "src/lib/reading/import.ts",
+        "line": 53,
+        "scope": "importGuestProgress",
+        "description": "Writes the other person's reading into the signed-in account."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/components/reading/LocalProgressSync.tsx",
+        "line": 34,
+        "description": "Only markImported is called; the record is not cleared."
+      },
+      {
+        "file": "src/components/auth/SignOutButton.tsx",
+        "line": 13,
+        "description": "Sign-out does not clear kymk:progress."
+      },
+      {
+        "file": "docs/superpowers/specs/2026-12-01-kan-ya-ma-kan-design.md",
+        "line": 88,
+        "description": "The design says guest progress is moved into the account."
+      }
+    ],
+    "blockers": [
+      "Target execution unavailable: this Windows host cannot enforce the required OS sandbox (no network isolation, read-only target, scratch-only writes, resource limits), so the decisive result was not observed locally."
+    ],
+    "validation_plan": {
+      "local": "Playwright: read as a guest, sign in as A, sign out, sign in as B on the same page; expect an import for B today and none after the fix (kymk:progress removed after A's import)."
+    }
+  }
+]

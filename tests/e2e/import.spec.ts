@@ -22,9 +22,8 @@ test('what a guest read joins their account when they sign in, on any device', a
   await page.getByRole('button', { name: 'سجّل دخولك' }).click();
   await expect(page).toHaveURL(/\/my$/);
   await imported;
-  await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('kymk:progress') ?? '{}').importedFor))
-    .toEqual(expect.any(String));
+  // Moved, not copied: nothing of it stays in this browser for the next person (security audit run-1).
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('kymk:progress'))).toBeNull();
 
   // Another device opens the book where the guest left it.
   const other = await browser.newContext({ baseURL });
@@ -37,6 +36,39 @@ test('what a guest read joins their account when they sign in, on any device', a
   await phone.goto(`/read/${READER_BOOK.slug}`);
   await expect(phone).toHaveURL(new RegExp(`${read(3)}$`));
   await other.close();
+});
+
+test('on a shared browser, one account’s guest reading never reaches the next account', async ({ page, createVerifiedAccount }) => {
+  const [a, b] = [await createVerifiedAccount(), await createVerifiedAccount()];
+  const signIn = async (who: { email: string; password: string }) => {
+    await page.goto('/auth/sign-in');
+    await page.getByLabel('الإيميل').fill(who.email);
+    await page.getByLabel('كلمة المرور', { exact: true }).fill(who.password);
+    await page.getByRole('button', { name: 'سجّل دخولك' }).click();
+    await expect(page).toHaveURL(/\/my$/);
+  };
+
+  await page.goto(read(2));
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('kymk:progress'))).not.toBeNull();
+  const imported = page.waitForResponse((r) => r.url().endsWith('/api/reading/import') && r.status() === 204);
+  await signIn(a);
+  await imported;
+
+  // A signs out; whatever is left in this browser (even if the import had failed) goes with them.
+  await page.goto('/my/settings');
+  await page.evaluate(() => localStorage.setItem('kymk:progress', JSON.stringify({ v: 1, books: { x: { page: 2, pageCount: 9, at: '2026-01-01T00:00:00.000Z' } }, days: {}, readTotal: 2 })));
+  await page.getByRole('main').getByRole('button', { name: 'سجّل خروجك' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('kymk:progress'))).toBeNull();
+
+  // B signs in on the same browser: nothing is sent to B's account.
+  const imports: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/reading/import')) imports.push(r.url());
+  });
+  await signIn(b);
+  await page.goto('/');
+  expect(imports).toEqual([]);
 });
 
 test('the import API refuses guests and other sites', async ({ request, baseURL }) => {

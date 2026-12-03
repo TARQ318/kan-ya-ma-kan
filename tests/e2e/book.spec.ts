@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { COMING_SOON_BOOK } from './helpers/coming-soon-book';
 import { DRAFT_BOOK } from './helpers/draft-book';
 
 const notFound = async (page: Page) => {
@@ -25,14 +26,14 @@ test('a book page shows the cover, title, author with death years, section and d
 });
 
 test('the source and licence block is there', async ({ page }) => {
-  await page.goto('/books/kalila-wa-dimna');
+  await page.goto(`/books/${COMING_SOON_BOOK.slug}`);
   const block = page.getByRole('region', { name: 'المصدر والرخصة' });
   await expect(block).toBeVisible();
   await expect(block).toContainText('قريبًا');
 });
 
 test('«اقرأ الآن» is there but disabled, and says why, until the text arrives', async ({ page }) => {
-  await page.goto('/books/kalila-wa-dimna');
+  await page.goto(`/books/${COMING_SOON_BOOK.slug}`);
   const button = page.getByRole('button', { name: /اقرأ الآن/ });
   await expect(button).toHaveAttribute('aria-disabled', 'true');
   await expect(button).toContainText('قريبًا');
@@ -47,11 +48,18 @@ test('there is no PDF download anywhere (owner decision, 2026-12-01)', async ({ 
 });
 
 test('«كتب مشابهة» shows other books from the same section only', async ({ page }) => {
+  // The travels section, whatever books it holds now.
+  await page.goto('/sections/travels');
+  await expect(page.getByRole('main').getByRole('img', { name: 'غلاف كتاب رحلة ابن جبير' })).toBeVisible();
+  const inSection = await page.getByRole('main').getByRole('img', { name: /^غلاف كتاب / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+
   await page.goto('/books/rihlat-ibn-battuta');
   const related = page.getByRole('region', { name: 'كتب مشابهة' });
   const covers = related.getByRole('img', { name: /^غلاف كتاب / });
-  await expect(covers).toHaveCount(1);
-  await expect(covers.first()).toHaveAccessibleName('غلاف كتاب رحلة ابن جبير');
+  await expect(related.getByRole('img', { name: 'غلاف كتاب رحلة ابن جبير' })).toBeVisible();
+  const shown = await covers.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  expect(shown).not.toContain('غلاف كتاب رحلة ابن بطوطة');
+  for (const name of shown) expect(inSection).toContain(name);
 });
 
 test('a book with no known author dates shows no empty «ت»', async ({ page }) => {

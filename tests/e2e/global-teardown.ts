@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { Client } from 'pg';
 import { E2E_EMAIL_DOMAIN } from './fixtures';
+import { deleteComingSoonBook } from './helpers/coming-soon-book';
 import { deleteDraftBook } from './helpers/draft-book';
 import { deleteReaderBook } from './helpers/reader-book';
 
@@ -13,9 +14,10 @@ export default async function globalTeardown() {
   try {
     await client.query(`delete from "user" where email like $1`, [`%@${E2E_EMAIL_DOMAIN}`]);
     await client.query(`delete from verification where identifier like $1`, [`%@${E2E_EMAIL_DOMAIN}%`]);
-    await client.query(`delete from rate_limit where key like '10.%'`);
+    await client.query(`delete from rate_limit where key like '10.%' or key like $1`, [`mail:to:%@${E2E_EMAIL_DOMAIN}`]);
     await deleteDraftBook(client);
     await deleteReaderBook(client);
+    await deleteComingSoonBook(client);
   } finally {
     await client.end();
   }

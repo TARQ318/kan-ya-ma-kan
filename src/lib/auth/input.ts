@@ -49,5 +49,8 @@ export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith('/') || UNSAFE_CHARS.test(next)) return '/my';
   const url = new URL(next, ORIGIN);
   if (url.origin !== ORIGIN) return '/my';
-  return url.pathname + url.search + url.hash;
+  // Parsing removes dot segments, so '/.//evil.example' becomes '//evil.example' — a
+  // protocol-relative URL to another host. Check the result, not only the input.
+  const path = url.pathname + url.search + url.hash;
+  return path.startsWith('//') ? '/my' : path;
 }

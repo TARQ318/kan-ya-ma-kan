@@ -16,6 +16,12 @@ describe('safeNext', () => {
     ['/\t/evil.com', '/my'],
     ['/\n/evil.com', '/my'],
     ['/\r//evil.com', '/my'],
+    // Dot segments collapse to a leading '//' after URL parsing (security audit run-1).
+    ['/.//evil.example', '/my'],
+    ['/%2e//evil.example', '/my'],
+    ['/a/..//evil.example', '/my'],
+    ['/..//evil.example', '/my'],
+    ['/books/./kalila', '/books/kalila'],
     ['/my?tab=1#top', '/my?tab=1#top'],
   ])('%s → %s', (input, expected) => {
     expect(safeNext(input)).toBe(expected);

@@ -5,11 +5,12 @@ import { searchTextFor } from '@/lib/library/search-text';
 
 /**
  * Sample library for phase 2: the eight sections of spec §5, with two published
- * books each, metadata only. Phase 5 replaces the books with verified texts.
+ * books each, metadata only. The real books come from scripts/books/import.ts, and a
+ * re-run never touches a book that already has text.
  */
 
 type SectionSeed = { slug: string; name: string; rule: string; description: string; coverColor: string };
-type AuthorSeed = { slug: string; name: string; deathYearHijri: number | null; deathYearGregorian: number | null; bio: string };
+export type AuthorSeed = { slug: string; name: string; deathYearHijri: number | null; deathYearGregorian: number | null; bio: string };
 type BookSeed = { slug: string; title: string; author: string; section: string; description: string };
 
 const SECTIONS: SectionSeed[] = [
@@ -71,7 +72,7 @@ const SECTIONS: SectionSeed[] = [
   },
 ];
 
-const AUTHORS: AuthorSeed[] = [
+export const AUTHORS: AuthorSeed[] = [
   { slug: 'ibn-hisham', name: 'ابن هشام', deathYearHijri: 213, deathYearGregorian: 828, bio: 'عبد الملك بن هشام، هذّب سيرة ابن إسحاق ورواها، فصارت أشهر كتب السيرة.' },
   { slug: 'al-tirmidhi', name: 'الترمذي', deathYearHijri: 279, deathYearGregorian: 892, bio: 'محمد بن عيسى الترمذي، محدّث من ترمذ، صاحب «الجامع» و«الشمائل».' },
   { slug: 'al-nawawi', name: 'النووي', deathYearHijri: 676, deathYearGregorian: 1277, bio: 'يحيى بن شرف النووي، عالم دمشقي اشتهرت كتبه بالوضوح والقرب من الناس.' },
@@ -212,7 +213,10 @@ function excluded(column: string) {
 }
 
 /** Idempotent: upserts by slug and rewrites every `book_search` row. */
-export async function seed(db: Db): Promise<{ sections: number; authors: number; books: number }> {
+export async function seed(
+  db: Db,
+  { sampleBooks = true }: { sampleBooks?: boolean } = {},
+): Promise<{ sections: number; authors: number; books: number }> {
   return db.transaction(async (tx) => {
     const sectionRows = await tx
       .insert(sections)
@@ -251,6 +255,8 @@ export async function seed(db: Db): Promise<{ sections: number; authors: number;
       return row;
     };
 
+    if (!sampleBooks) return { sections: sectionRows.length, authors: authorRows.length, books: 0 };
+
     const bookRows = await tx
       .insert(books)
       .values(
@@ -278,14 +284,18 @@ export async function seed(db: Db): Promise<{ sections: number; authors: number;
           status: excluded('status'),
           publishedAt: excluded('published_at'),
         },
+        // A book with real text (phase 5) belongs to the catalog import, not to the samples.
+        where: sql`${books.pageCount} = 0`,
       })
       .returning({ id: books.id, slug: books.slug });
 
     const bookIdBySlug = new Map(bookRows.map((r) => [r.slug, r.id]));
+    const written = BOOKS.filter((b) => bookIdBySlug.has(b.slug));
+    if (!written.length) return { sections: sectionRows.length, authors: authorRows.length, books: 0 };
     await tx
       .insert(bookSearch)
       .values(
-        BOOKS.map((b) => ({
+        written.map((b) => ({
           bookId: lookup(bookIdBySlug, b.slug),
           normalizedText: searchTextFor({
             title: b.title,
@@ -301,12 +311,13 @@ export async function seed(db: Db): Promise<{ sections: number; authors: number;
   });
 }
 
-// CLI: npx tsx --env-file=.env.local scripts/seed.ts
+// CLI: npx tsx --env-file=.env.local scripts/seed.ts [--no-sample-books]
+// --no-sample-books: sections and authors only (the launch database gets its books from scripts/books/import.ts).
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type": "module").
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/seed.ts')) {
   void (async () => {
     const { db } = await import('@/lib/db/client');
-    const counts = await seed(db);
+    const counts = await seed(db, { sampleBooks: !process.argv.includes('--no-sample-books') });
     console.log(`أقسام: ${counts.sections} · مؤلفون: ${counts.authors} · كتب: ${counts.books}`);
     process.exit(0);
   })().catch((error: unknown) => {
