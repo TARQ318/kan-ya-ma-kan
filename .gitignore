@@ -46,3 +46,8 @@ yarn-error.log*
 .cache/
 # Throwaway exploration scripts for the book import
 scripts/books/_*.mts
+
+# keys and credentials that must never be committed
+*.key
+credentials*.json
+.claude/settings.local.json

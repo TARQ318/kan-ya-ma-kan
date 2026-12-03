@@ -25,6 +25,10 @@ const schema = z
     if (env.VERCEL_ENV === 'production' && env.EMAIL_TRANSPORT !== 'resend') {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_TRANSPORT'], message: 'must be resend on the production deployment' });
     }
+    // Secure cookies and the same-origin checks follow this URL's scheme.
+    if (env.VERCEL_ENV === 'production' && !env.BETTER_AUTH_URL.startsWith('https://')) {
+      ctx.addIssue({ code: 'custom', path: ['BETTER_AUTH_URL'], message: 'must be https on the production deployment' });
+    }
   });
 
 export type Env = z.infer<typeof schema>;

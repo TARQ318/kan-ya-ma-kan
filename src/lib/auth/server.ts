@@ -85,6 +85,8 @@ export function createAuth(deps: AuthDeps) {
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 3 },
         '/request-password-reset': { window: 600, max: 3 },
+        // Anyone can ask for a link again; it sends email, so it gets the same budget as a reset.
+        '/send-verification-email': { window: 600, max: 3 },
         // Takes the password, so it gets the same guard as sign-in.
         '/delete-user': { window: 60, max: 5 },
       },
