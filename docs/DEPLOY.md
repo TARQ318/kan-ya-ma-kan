@@ -26,7 +26,7 @@
 | `GOOGLE_CLIENT_ID` و `GOOGLE_CLIENT_SECRET` | من Google Cloud، نفس اللي في `.env.local` |
 | `EMAIL_TRANSPORT` | `resend` |
 | `RESEND_API_KEY` | من حساب Resend (الخطوة 5) |
-| `EMAIL_FROM` | مثلًا `كان يا ما كان <no-reply@دومينك>` |
+| `EMAIL_FROM` | بدون دومين: `كان يا ما كان <onboarding@resend.dev>`. مع دومين: `كان يا ما كان <no-reply@دومينك>` |
 | `REVALIDATE_SECRET` | سر عشوائي ثاني طوله 32 حرف أو أكثر |
 
 3. خلّ **Git Fork Protection** مفعّل (هو مفعّل من الأصل).
@@ -39,10 +39,11 @@
 - **Google Auth Platform ← Branding:** أضف رابط الصفحة الرئيسية، و `/privacy`، و `/terms`. وإذا عندك دومين، أضفه في Authorized domains.
 - بعدها اضغط **Publish app**.
 
-## 5. Resend (الإيميلات)
+## 5. Resend (الإيميلات) — مطلوب قبل أول نشر حتى بدون دومين
+> الموقع على Vercel يرفض يشتغل بدون `RESEND_API_KEY` (عشان ما ينطلق وإيميلات التحقق خربانة)، فالمفتاح لازم يكون جاهز قبل Deploy.
 1. سجّل في resend.com، الخطة المجانية فيها 100 إيميل باليوم. الموقع نفسه يوقف عند 90 باليوم، وما يرسل أكثر من 5 بالساعة لنفس الإيميل.
-2. Domains ← Add Domain، وأضف سجلات DNS اللي يعطيك إياها في Cloudflare.
-3. API Keys ← Create، وحط المفتاح في Vercel باسم `RESEND_API_KEY`.
+2. API Keys ← Create (صلاحية Sending access)، وحط المفتاح في Vercel باسم `RESEND_API_KEY`.
+3. **بدون دومين:** الإيميلات توصل لإيميلك أنت بس (إيميل حساب Resend)، وهذا يكفي للتجربة. **لما تشتري الدومين:** Domains ← Add Domain، وأضف سجلات DNS اللي يعطيك إياها في Cloudflare، وغيّر `EMAIL_FROM` في Vercel.
 
 ## 6. أسرار انكشفت في المحادثة (2026-12-03): غيّرها قبل النشر
 - **كلمة مرور Neon للمشروع الجديد:** Reset password (الخطوة 1).
