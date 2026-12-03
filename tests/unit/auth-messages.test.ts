@@ -22,6 +22,7 @@ test.each([
   ['access_denied', 'ألغيت الدخول بحساب Google'],
   ['account not linked', 'أكّد إيميلك أولًا، وبعدها تقدر تدخل بحساب Google'],
   ['unable_to_link_account', 'أكّد إيميلك أولًا، وبعدها تقدر تدخل بحساب Google'],
+  ['account_not_linked', 'أكّد إيميلك أولًا، وبعدها تقدر تدخل بحساب Google'],
   ['state_mismatch', 'تعذّر الدخول بحساب Google، جرّب مرة ثانية'],
 ])('Google error %s → Arabic copy', (code, copy) => {
   expect(googleErrorMessage(code)).toBe(copy);

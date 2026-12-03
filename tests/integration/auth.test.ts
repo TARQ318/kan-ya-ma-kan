@@ -103,8 +103,9 @@ describe('sign-up and verification', () => {
   });
 
   test('emails are trimmed and lower-cased, so the same address cannot sign up twice', async () => {
-    expect((await signUp(' Ali@Example.com ')).status).toBe(200);
-    // A repeat sign-up gets the same generic reply (no account enumeration); the owner is told by email instead.
+    await signUpAndVerify(' Ali@Example.com ');
+    // A repeat sign-up for a verified account gets the same generic reply (no account enumeration);
+    // the owner is told by email instead.
     expect((await signUp('ali@example.com')).status).toBe(200);
     const users = await t.db.select().from(s.user);
     expect(users).toHaveLength(1);
@@ -140,6 +141,47 @@ describe('server-side input rules', () => {
 
   test('OAuth errors are sent to the Arabic sign-in page, not the built-in English one', () => {
     expect(auth.options.onAPIError?.errorURL).toBe('/auth/sign-in');
+  });
+});
+
+describe('who owns an email (security audit run-1)', () => {
+  test('a password set by someone who never verified the email does not survive the owner signing up and verifying', async () => {
+    // Someone registers ali's address first, with their own password, and never verifies it.
+    await call('/sign-up/email', { name: 'مجهول', email: 'ali@example.com', password: 'attacker-pass-1' });
+    const squatterLink = linkIn(mail.sent.at(-1)!.html);
+
+    // ali signs up with the same address, then opens the link that arrives.
+    await call('/sign-up/email', { name: 'علي', email: 'ali@example.com', password: 'owner-pass-22' });
+    const verified = await call(linkIn(mail.sent.at(-1)!.html));
+    expect(verified.status).toBeLessThan(400);
+
+    const users = await t.db.select().from(s.user);
+    expect(users).toHaveLength(1);
+    expect(users[0]).toMatchObject({ name: 'علي', emailVerified: true });
+    expect((await call('/sign-in/email', { email: 'ali@example.com', password: 'attacker-pass-1' }, { ip: '10.0.0.9' })).status).toBe(401);
+    expect((await call('/sign-in/email', { email: 'ali@example.com', password: 'owner-pass-22' }, { ip: '10.0.0.8' })).status).toBe(200);
+    // The first registrant's own link no longer verifies anything.
+    await call(squatterLink);
+    expect((await t.db.select().from(s.user))[0].name).toBe('علي');
+  });
+
+  test('a verified account is never replaced by a repeat sign-up', async () => {
+    await signUpAndVerify('ali@example.com', 'owner-pass-22');
+    await call('/sign-up/email', { name: 'مجهول', email: 'ali@example.com', password: 'attacker-pass-1' });
+    expect((await call('/sign-in/email', { email: 'ali@example.com', password: 'owner-pass-22' })).status).toBe(200);
+    expect((await call('/sign-in/email', { email: 'ali@example.com', password: 'attacker-pass-1' }, { ip: '10.0.0.9' })).status).toBe(401);
+  });
+
+  test('Google is not trusted blindly: it links only when Google says the email is verified', () => {
+    const google = createAuth({
+      db: t.db,
+      email: mail,
+      baseURL: BASE,
+      secret: 'test-secret-'.padEnd(40, 'x'),
+      google: { clientId: 'id', clientSecret: 'secret' },
+    }).options;
+    expect(JSON.stringify(google.account?.accountLinking ?? {})).not.toContain('google');
+    expect(google.socialProviders?.google).toMatchObject({ requireEmailVerification: true });
   });
 });
 
