@@ -30,6 +30,7 @@
 | `REVALIDATE_SECRET` | سر عشوائي ثاني طوله 32 حرف أو أكثر |
 
 3. خلّ **Git Fork Protection** مفعّل (هو مفعّل من الأصل).
+   - نسخ المعاينة (Preview) لكل PR ما تنبني أبد (`ignoreCommand` في `vercel.json`)، لأن المتغيرات للإنتاج بس. بدونها كانت تفشل وتجيك إيميلات «Preview deployment failed».
 4. اضغط Deploy.
 
 ## 4. Google (تسجيل الدخول)
