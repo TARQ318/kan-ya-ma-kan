@@ -1,11 +1,16 @@
 import 'server-only';
 import { db } from '@/lib/db/client';
 import { env } from '@/lib/env';
-import { createFileSender, createMemorySender, createResendSender, createThrottledSender, type EmailSender } from '@/lib/email/sender';
+import {
+  createFileSender,
+  createMemorySender,
+  createResendSender,
+  createThrottledSender,
+  RESEND_DAILY_CAP,
+  type EmailSender,
+} from '@/lib/email/sender';
 import { createAuth } from './server';
 
-/** Resend's free plan allows 100 emails a day; stop a little below it. */
-const RESEND_DAILY_CAP = 90;
 const PER_RECIPIENT_PER_HOUR = 5;
 
 function emailSender(): EmailSender {

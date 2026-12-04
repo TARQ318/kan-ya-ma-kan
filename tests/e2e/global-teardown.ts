@@ -18,6 +18,8 @@ export default async function globalTeardown() {
     await deleteDraftBook(client);
     await deleteReaderBook(client);
     await deleteComingSoonBook(client);
+    // admin.spec.ts deletes its own; this catches any a timed-out test left behind.
+    await client.query(`delete from books where slug like 'e2e-admin-book-%'`);
   } finally {
     await client.end();
   }
