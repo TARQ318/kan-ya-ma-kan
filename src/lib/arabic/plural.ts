@@ -22,3 +22,5 @@ export const dayCount = (n: number) => agree(n, { one: 'يوم واحد', two: '
 
 export const pageCount = (n: number) =>
   agree(n, { one: 'صفحة واحدة', two: 'صفحتان', few: 'صفحات', many: 'صفحةً', hundred: 'صفحة' });
+
+export const readerCount = (n: number) => agree(n, { one: 'قارئ واحد', two: 'قارئان', few: 'قرّاء', many: 'قارئًا', hundred: 'قارئ' });

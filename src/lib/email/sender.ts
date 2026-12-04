@@ -26,6 +26,12 @@ export function createResendSender(apiKey: string, from: string): EmailSender {
 
 const HOUR_MS = 60 * 60 * 1000;
 
+/** Resend's free plan allows 100 emails a day; the live site stops a little below it. */
+export const RESEND_DAILY_CAP = 90;
+
+/** The rate_limit key that counts the whole site's account emails on a UTC day (`YYYY-MM-DD`). */
+export const mailDayKey = (day: string) => `mail:day:${day}`;
+
 /** Counts one use of `key` in a fixed window (in the rate_limit table, under a `mail:` key) and returns the count. */
 async function countUse(db: Db, key: string, windowMs: number, now: number): Promise<number> {
   const [row] = await db
@@ -60,7 +66,7 @@ export function createThrottledSender(
       const to = msg.to.trim().toLowerCase();
       if ((await countUse(db, `mail:to:${to}`, HOUR_MS, at)) > opts.perRecipient) return;
       const day = new Date(at).toISOString().slice(0, 10);
-      if ((await countUse(db, `mail:day:${day}`, 2 * 24 * HOUR_MS, at)) > opts.perDay) {
+      if ((await countUse(db, mailDayKey(day), 2 * 24 * HOUR_MS, at)) > opts.perDay) {
         console.warn(`email: daily cap of ${opts.perDay} reached, not sending`);
         return;
       }

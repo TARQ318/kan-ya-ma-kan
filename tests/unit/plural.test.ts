@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { bookCount, dayCount, pageCount } from '@/lib/arabic/plural';
+import { bookCount, dayCount, pageCount, readerCount } from '@/lib/arabic/plural';
 
 describe('bookCount (Arabic number agreement)', () => {
   test.each([
@@ -41,5 +41,17 @@ describe('dayCount and pageCount', () => {
     [100, '100 صفحة'],
   ])('%i → %s', (n, expected) => {
     expect(pageCount(n)).toBe(expected);
+  });
+});
+
+describe('readerCount', () => {
+  test.each([
+    [1, 'قارئ واحد'],
+    [2, 'قارئان'],
+    [7, '7 قرّاء'],
+    [15, '15 قارئًا'],
+    [200, '200 قارئ'],
+  ])('%i → %s', (n, expected) => {
+    expect(readerCount(n)).toBe(expected);
   });
 });
