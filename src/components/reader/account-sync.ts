@@ -51,3 +51,21 @@ export function countPage() {
 }
 
 export const flushOnLeave = () => flush(true);
+
+let openReaders = 0;
+
+/**
+ * A reader page opened. Returns what to call when it closes: if no reader opened in its place
+ * (the visitor went to «مكتبتي» or a book page, not the next page), what's waiting goes now,
+ * so «مكتبتي» shows today's pages and nothing waits for a 30-second batch that may never come.
+ */
+export function openReader() {
+  openReaders += 1;
+  return () => {
+    openReaders -= 1;
+    // The next reader page (if any) mounts in the same commit, before this runs.
+    queueMicrotask(() => {
+      if (openReaders === 0) flush();
+    });
+  };
+}
