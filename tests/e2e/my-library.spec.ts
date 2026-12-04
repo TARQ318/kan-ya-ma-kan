@@ -15,6 +15,8 @@ test('a new reader sees an inviting, empty «مكتبتي»', async ({ page, cre
   await signIn(page, a);
   await expect(page.getByRole('heading', { level: 1, name: `أهلًا ${a.name}` })).toBeVisible();
   await expect(page.getByText('ابدأ سلسلتك اليوم')).toBeVisible();
+  // The owner couldn't tell how pages count; the card says it.
+  await expect(page.getByRole('region', { name: 'سلسلة القراءة' })).toContainText('الصفحة تنحسب لما تبقى عليها 15 ثانية');
   await expect(page.getByRole('link', { name: 'تصفّح الأقسام' }).first()).toHaveAttribute('href', '/sections');
 });
 
@@ -56,4 +58,32 @@ test('the daily goal and the yearly challenge are saved', async ({ page, createV
   await expect(challenge).toContainText('0 من 12');
   await page.reload();
   await expect(challenge).toContainText('0 من 12');
+});
+
+// Found by the owner on the live site: a page read just before leaving the reader through a link
+// waited for the 30-second batch, so «مكتبتي» showed yesterday's count and the streak looked broken.
+test('a page I just read shows in «مكتبتي» as soon as I leave the reader', async ({ page, createVerifiedAccount }) => {
+  await signIn(page, await createVerifiedAccount());
+  await page.clock.install();
+  // The reader has started timing once it has saved its place.
+  const placeSaved = page.waitForResponse((r) => r.url().endsWith('/api/reading/progress') && r.request().postDataJSON()?.page === 2);
+  await page.goto(`/read/${READER_BOOK.slug}/2`);
+  await expect(page.getByRole('article')).toContainText('الصفحة 2،');
+  await placeSaved;
+  await page.clock.runFor(15_000);
+
+  // Leaving sends the page right away, well before the next 30-second batch.
+  const pageSent = page.waitForResponse(
+    (r) => r.url().endsWith('/api/reading/progress') && r.request().postDataJSON()?.counted === 1 && r.status() === 204,
+    { timeout: 5_000 },
+  );
+  await page.getByRole('link', { name: 'الكتاب' }).click();
+  await expect(page).toHaveURL(new RegExp(`/books/${READER_BOOK.slug}$`));
+  await pageSent;
+  // A full page load from here: anything still waiting in the reader's batch would be lost.
+  await page.goto('/my');
+
+  const streak = page.getByRole('region', { name: 'سلسلة القراءة' });
+  await expect(streak).toContainText('يوم واحد');
+  await expect(streak).toContainText('اليوم: 1 من 10 صفحات');
 });

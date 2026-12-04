@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { addLocalRead, loadLocal, setLocalPosition } from '@/lib/reading/local-store';
 import { createPageTimer } from '@/lib/reading/timer';
-import { countPage, flushOnLeave, trackPage } from './account-sync';
+import { countPage, flushOnLeave, openReader, trackPage } from './account-sync';
 import { SignUpNudge } from './SignUpNudge';
 
 const NUDGE_AFTER_PAGES = 10;
@@ -75,6 +75,9 @@ export function ReaderIsland({
       timer.dispose();
     };
   }, [slug, page, pageCount, chapter, signedIn]);
+
+  // After the effect above, so its closing count is in before the send.
+  useEffect(() => (signedIn ? openReader() : undefined), [signedIn]);
 
   const closeInvite = useCallback(() => {
     closedThisVisit = true;

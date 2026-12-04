@@ -53,6 +53,7 @@ export function StreakCard({ streak, today, week }: Pick<MyLibrary, 'streak' | '
       >
         <div className="h-full rounded-full bg-ochre" style={{ width: `${todayShare * 100}%` }} />
       </div>
+      <p className="mt-2 text-base text-earth-soft">الصفحة تنحسب لما تبقى عليها 15 ثانية وأنت تقرأ.</p>
 
       <ol aria-label="آخر 7 أيام" className="mt-5 flex justify-between gap-1">
         {week.map((d) => (
