@@ -14,6 +14,8 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "better-auth": "1.7",
     "botid": "1.5",
     "drizzle-orm": "^0.45.4",

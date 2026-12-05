@@ -5,7 +5,7 @@ export const SITE_NAME = 'كان يا ما كان';
 export const CONTACT_EMAIL = 'trtrtr1425@gmail.com';
 
 /** «آخر تحديث» on the privacy policy and terms. */
-export const POLICIES_UPDATED = '1 ديسمبر 2026';
+export const POLICIES_UPDATED = '5 ديسمبر 2026';
 
 export const mailto = (subject?: string) =>
   `mailto:${CONTACT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
