@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Amiri } from 'next/font/google';
 import { introGateScript } from '@/components/home/intro-gate';
 import { readerPrefsScript } from '@/components/reader/reader-prefs';
+import { SiteAnalytics } from '@/components/site-analytics';
 import './globals.css';
 
 const amiri = Amiri({
@@ -26,7 +27,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         {/* Applies the reader's font size and night mode before first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: readerPrefsScript }} />
       </head>
-      <body className="min-h-full flex flex-col bg-sand text-earth font-sans">{children}</body>
+      <body className="min-h-full flex flex-col bg-sand text-earth font-sans">
+        {children}
+        {/* Only the live site counts visits: not local runs, tests or previews. */}
+        {process.env.VERCEL_ENV === 'production' && <SiteAnalytics />}
+      </body>
     </html>
   );
 }
