@@ -6,6 +6,7 @@ import { seed } from '../../scripts/seed';
 import { saveChapters } from '@/lib/reading/chapters';
 import { recordProgress } from '@/lib/reading/progress';
 import { getAdminStats } from '@/lib/admin/stats';
+import { listRecentMembers } from '@/lib/admin/members';
 import { getAdminBook, listAdminBooks, updateBook } from '@/lib/admin/books';
 import { createMemorySender, createThrottledSender } from '@/lib/email/sender';
 
@@ -33,6 +34,18 @@ beforeAll(async () => {
   await recordProgress(t.db, 'new', { slug: 'kalila-wa-dimna', page: 2, counted: 2 }, NOW);
   // Too old for «this week».
   await recordProgress(t.db, 'old', { slug: 'riyad-al-salihin', page: 3, counted: 9 }, daysAgo(8));
+
+  // Sign-ins: old by email (session used today), new by Google (yesterday), idle by email (yesterday, never read).
+  await t.db.insert(s.account).values([
+    { id: 'a-old', accountId: 'old', providerId: 'credential', userId: 'old' },
+    { id: 'a-new', accountId: 'g-new', providerId: 'google', userId: 'new' },
+    { id: 'a-idle', accountId: 'idle', providerId: 'credential', userId: 'idle' },
+  ]);
+  await t.db.insert(s.session).values([
+    { id: 's-old', token: 't-old', userId: 'old', expiresAt: daysAgo(-30), createdAt: daysAgo(3), updatedAt: NOW },
+    { id: 's-new', token: 't-new', userId: 'new', expiresAt: daysAgo(-30), createdAt: daysAgo(1), updatedAt: daysAgo(1) },
+    { id: 's-idle', token: 't-idle', userId: 'idle', expiresAt: daysAgo(-30), createdAt: daysAgo(1), updatedAt: daysAgo(1) },
+  ]);
 
   // Three account emails today.
   const mail = createThrottledSender(createMemorySender(), t.db, { perRecipient: 5, perDay: 90, now: () => NOW.getTime() });
@@ -62,6 +75,31 @@ describe('getAdminStats', () => {
   test('account emails sent today against the daily cap', async () => {
     const stats = await getAdminStats(t.db, NOW);
     expect(stats.emails).toEqual({ today: 3, cap: 90 });
+  });
+});
+
+describe('recent members («who came in»)', () => {
+  test('newest first, with their last visit (Riyadh day), how they sign in and pages read', async () => {
+    const members = await listRecentMembers(t.db);
+    expect(members).toEqual([
+      { name: 'ساكت', email: 'id…@example.com', joinedAt: daysAgo(1), lastSeenDay: '2026-12-09', methods: ['email'], pages: 0 },
+      { name: 'جديد', email: 'ne…@example.com', joinedAt: daysAgo(2), lastSeenDay: '2026-12-10', methods: ['google'], pages: 2 },
+      { name: 'قديم', email: 'ol…@example.com', joinedAt: daysAgo(30), lastSeenDay: '2026-12-10', methods: ['email'], pages: 16 },
+    ]);
+  });
+
+  test('a member with no session and no reading has no last visit', async () => {
+    await t.db.insert(s.user).values({ id: 'ghost', name: 'غائب', email: 'g@example.com', createdAt: NOW });
+    try {
+      const [ghost] = await listRecentMembers(t.db);
+      expect(ghost).toMatchObject({ name: 'غائب', email: 'g…@example.com', lastSeenDay: null, methods: [], pages: 0 });
+    } finally {
+      await t.db.delete(s.user).where(eq(s.user.id, 'ghost'));
+    }
+  });
+
+  test('shows at most the given number of members', async () => {
+    expect(await listRecentMembers(t.db, 2)).toHaveLength(2);
   });
 });
 

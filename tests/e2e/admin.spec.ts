@@ -28,6 +28,19 @@ test('the admin sees the numbers that matter on the first page', async ({ page, 
     await expect(numbers).toContainText(label);
   }
   await expect(page.getByRole('region', { name: 'أكثر الكتب قراءة' })).toBeVisible();
+  await expect(page.getByText('آخر تحديث للموقع:')).toBeVisible();
+});
+
+test('the admin sees who signed up, with their email half hidden', async ({ page, createVerifiedAccount }) => {
+  const id = `${Date.now()}${test.info().workerIndex}`;
+  const admin = await createVerifiedAccount({ name: `أدمن ${id}` });
+  await signInAsAdmin(page, admin);
+  const members = page.getByRole('region', { name: 'آخر المسجّلين' });
+  const me = members.getByRole('row').filter({ hasText: `أدمن ${id}` });
+  await expect(me).toContainText(`${admin.email.slice(0, 2)}…@`);
+  await expect(me).toContainText('اليوم');
+  await expect(me).toContainText('الإيميل');
+  await expect(members).not.toContainText(admin.email);
 });
 
 test('the admin edits a book, hides it and publishes it again, and the site follows at once', async ({ page, createVerifiedAccount }) => {

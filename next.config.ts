@@ -42,6 +42,8 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // When this version was built, for the admin's «آخر تحديث للموقع» line.
+  env: { SITE_BUILT_AT: new Date().toISOString() },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
