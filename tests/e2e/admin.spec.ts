@@ -44,6 +44,8 @@ test('the admin sees who signed up, with their email half hidden', async ({ page
 });
 
 test('the admin edits a book, hides it and publishes it again, and the site follows at once', async ({ page, createVerifiedAccount }) => {
+  // Sign-up, sign-in, two saves and two visitor checks: past 30 s against the Ohio database from Saudi Arabia.
+  test.slow();
   const id = `${Date.now()}-${test.info().workerIndex}`;
   const slug = `e2e-admin-book-${id}`;
   const title = `كتاب الأدمن ${id}`;

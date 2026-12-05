@@ -102,7 +102,7 @@ function Members({ members, today }: { members: Member[]; today: string }) {
       </p>
       {members.length ? (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-start text-lg">
+          <table className="w-full text-start text-lg [&_td]:whitespace-nowrap [&_td]:pe-5 [&_th]:whitespace-nowrap [&_th]:pe-5">
             <thead>
               <tr className="border-b border-clay text-earth-soft">
                 <th className="py-2 text-start font-normal">الاسم</th>
@@ -117,8 +117,8 @@ function Members({ members, today }: { members: Member[]; today: string }) {
               {members.map((m, i) => (
                 <tr key={i} className="border-b border-sand">
                   <td className="py-2 font-bold">{m.name}</td>
-                  <td className="py-2 text-right" dir="ltr">
-                    {m.email}
+                  <td className="py-2">
+                    <span dir="ltr">{m.email}</span>
                   </td>
                   <td className="py-2">{joinDate(m.joinedAt)}</td>
                   <td className="py-2">{seenLabel(m.lastSeenDay, today)}</td>
