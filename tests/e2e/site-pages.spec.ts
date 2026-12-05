@@ -49,6 +49,9 @@ test('search engines get a sitemap and robots rules', async ({ request }) => {
   expect(robots).toContain('Disallow: /my');
   expect(robots).toContain('Disallow: /api');
   expect(robots).toMatch(/Sitemap: .+\/sitemap\.xml/);
+  // Crawlers get each book's first page only, not thousands of reading pages (Vercel Fast Origin Transfer).
+  expect(robots).toContain('Allow: /read/*/1$');
+  expect(robots).toContain('Disallow: /read/');
 
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect(sitemap).toContain('/sections/arab-history</loc>');
